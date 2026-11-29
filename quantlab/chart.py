@@ -96,7 +96,7 @@ def lines_payload(lines: list) -> list:
 
 def paths_payload(paths: list) -> list:
     """Zigzag paths (Strategy.path) for the page."""
-    return [{"name": p["name"], "color": p["color"],
+    return [{"name": p["name"], "color": p["color"], "width": p.get("width", 2),
              "points": [{"t": tkey(t), "p": round(float(v), 6)} for t, v in p["points"]]} for p in paths or []]
 
 

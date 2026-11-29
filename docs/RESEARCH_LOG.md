@@ -46,7 +46,9 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    if that's on the run's last candle and the first red candle after has a higher high, that red
    high; mirror for down legs. Also the candle BEFORE the run (e.g. SPY 1d 11 Sep 2026: a
    gap-up red candle higher than the one-candle green run after it holds the top), unless that
-   candle already holds the previous turning point. Reproduced the user's QQQ 4h path (6-27 Nov 2026) point for point
+   candle already holds the previous turning point. Higher-timeframe legs can be overlaid
+   ("Also show legs of" 15m..1d, purple/teal, thicker), each point on the exact lower candle
+   that made that high/low. Reproduced the user's QQQ 4h path (6-27 Nov 2026) point for point
    except where data feeds differ (a doji in the user's data). A leg is known when the first
    candle of the other colour closes. Plan: these legs are the finest structure; swings of legs
    give bigger levels; then the 50% event table on them.

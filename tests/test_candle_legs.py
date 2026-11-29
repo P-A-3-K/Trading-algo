@@ -1,4 +1,5 @@
 """Candle legs: colour runs, wick turning points, the 'next candle went further' rule."""
+import pytest
 import pandas as pd
 
 from strategies.candle_legs import CandleLegs, candle_legs, colour_runs
@@ -73,3 +74,26 @@ def test_the_path_never_goes_back_in_time():
     ])
     idx = list(candle_legs(b)["i"])
     assert idx == sorted(idx) and idx[:2] == [1, 2]
+
+
+def test_higher_timeframe_legs_land_on_the_exact_lower_candle():
+    import numpy as np
+    from quantlab.mtf import frame
+    from strategies.candle_legs import higher_legs
+    rng = np.random.default_rng(7)
+    idx = pd.date_range("2026-03-02 09:30", periods=78 * 5, freq="5min", tz="America/New_York")
+    idx = idx[(idx.hour * 60 + idx.minute >= 570) & (idx.hour * 60 + idx.minute < 960)]
+    c = 100 + np.cumsum(rng.normal(0, 0.2, len(idx)))
+    o = np.r_[c[0], c[:-1]]
+    b = pd.DataFrame({"open": o, "high": np.maximum(o, c) + 0.1, "low": np.minimum(o, c) - 0.1, "close": c,
+                      "volume": 1.0}, index=idx)
+    pts = higher_legs(b, "1h")
+    htf_pts = candle_legs(frame(b, "1h")[0])
+    assert len(pts) == len(htf_pts) > 3
+    for (t, p), kind, hp in zip(pts, htf_pts["kind"], htf_pts["price"]):
+        assert p == pytest.approx(hp)                                    # same price as the 1h leg...
+        assert p == (b.loc[t, "high"] if kind == "high" else b.loc[t, "low"])   # ...on the 5m candle that made it
+    assert [t for t, _ in pts] == sorted(t for t, _ in pts)
+    assert higher_legs(b, "5m") is None                                  # not a higher timeframe
+    out = CandleLegs(higher_tf="1h", higher_tf_2="4h").run(b)
+    assert [x["color"] for x in out.paths] == ["--l2", "--l3", "--l4"]

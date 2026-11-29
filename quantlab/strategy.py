@@ -266,10 +266,11 @@ class Strategy:
         """Draw a horizontal level from candle `start` to candle `end` (thicker for higher levels)."""
         self._level_lines.append(LevelLine(start, end, float(price), kind, int(level)))
 
-    def path(self, name: str, points: list, color: str = None):
+    def path(self, name: str, points: list, color: str = None, width: int = 2):
         """Draw a path through (candle time, price) points, like a hand-drawn zigzag. Two points
         may share a candle (a vertical piece), which a normal line can't show."""
-        self._paths.append({"name": name, "color": color, "points": [(t, float(p)) for t, p in points]})
+        self._paths.append({"name": name, "color": color, "width": int(width),
+                            "points": [(t, float(p)) for t, p in points]})
 
     def trade(self, entry_date, entry_price, side, size=1.0, exit_date=None, exit_price=None,
               stop=None, target=None, exit_reason=""):

@@ -1374,13 +1374,13 @@ setRange(DATA.intraday ? 5 : 365);
   });
 
   const lowerIdx = (arr, v) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < v) lo = m + 1; else hi = m; } return lo; };
-  const stratPaths = (DATA.paths || []).map(sp => ({ color: sp.color || "--l2", points: sp.points,
+  const stratPaths = (DATA.paths || []).map(sp => ({ color: sp.color || "--l2", width: sp.width || 2, points: sp.points,
                                                      idx: sp.points.map(q => indexOf(q.t)) }));
   function paintDrawing(d, extra) {
     const pts = d.points.concat(extra ? [extra] : []).map(toXY).filter(q => q !== null);
     if (!pts.length) return;
     const col = css(d.color) || "#7aa2ff";
-    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.setLineDash([]);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = d.width || 2; ctx.setLineDash([]);
     if (d.type === "hline") {
       ctx.setLineDash([6, 4]);
       ctx.beginPath(); ctx.moveTo(0, pts[0].y); ctx.lineTo(canvas.clientWidth, pts[0].y); ctx.stroke();
@@ -1393,7 +1393,8 @@ setRange(DATA.intraday ? 5 : 365);
       return;
     }
     ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke();
-    pts.forEach(q => { ctx.beginPath(); ctx.arc(q.x, q.y, 3, 0, Math.PI * 2); ctx.fill(); });
+    const r = d.dots === false ? 0 : (d.width || 2) + 1;
+    if (r) pts.forEach(q => { ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2); ctx.fill(); });
   }
   function frame() {
     const w = stage.clientWidth, h = stage.clientHeight, r = window.devicePixelRatio || 1;
@@ -1406,7 +1407,8 @@ setRange(DATA.intraday ? 5 : 365);
       const vr = ts.getVisibleLogicalRange();
       if (vr) stratPaths.forEach(sp => {                           // only the visible part (+1 point each side)
         const a = Math.max(0, lowerIdx(sp.idx, vr.from) - 1), b = Math.min(sp.idx.length, lowerIdx(sp.idx, vr.to) + 2);
-        if (b - a >= 1) paintDrawing({ type: "path", color: sp.color, points: sp.points.slice(a, b) });
+        if (b - a >= 1) paintDrawing({ type: "path", color: sp.color, width: sp.width,
+                                        points: sp.points.slice(a, b) });
       });
     }
     drawings.forEach(d => paintDrawing(d));
