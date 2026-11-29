@@ -63,6 +63,20 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    Next: breakdowns (leg size, pullback speed, leg length, time of day) and a better context
    (the daily candle legs themselves: direction of the daily leg in progress + where price sits
    in the last confirmed daily leg), verified causal by a cut-off test.
+   **Breakdown result (1h legs):** nothing reaches 53%/47% in both periods. Only consistent slice:
+   events in the first trading hour 47.4% (A, +/-2.0) / 46.5% (B, +/-4.2): early pullbacks tend
+   to continue (a fade worth ~+0.02 R after costs; ~300 events/yr): a thin lead, not a strategy.
+   Lesson: "daily leg in progress" = colour of the last closed daily candle by construction (a
+   daily leg is confirmed exactly when the colour changes), so it added nothing new. Daily
+   position: no effect. **Verdict: 50%-retracement of candle legs = coin flip. Rejected.**
+   2026-11-29: user's **narrative** (grind -> sweep of the HTF high -> fast LTF flip) built as a
+   rule test: `python -m quantlab.narrative [--ltf 15m --htf 4h]`. Entry = LTF close beyond the
+   last LTF structure level (change of character); sweep = HTF leg in progress heading into the
+   previous HTF extreme and the last LTF extreme pierced it first; grind = >=3 LTF legs from the
+   HTF turn with efficiency < 0.5; fast = flip >= 2x the approach's speed. Trade 1:1 (stop at the
+   sweep extreme). Every break recorded for comparison groups. Verified: no look-ahead (cut-off
+   test), outcomes recomputed. Results: TBD (the container's cached SPY 5m has bad spikes; real
+   test on the user's Alpaca data).
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 
@@ -188,6 +202,7 @@ sizing and the 15:58 flatten all verified in the journal.
 - Update: `git pull`. App: `start.bat`.
 - MT5 data: `.venv\Scripts\python -m quantlab.mt5 download US100.cash` (MT5 open, logged in).
 - A/B test: `.venv\Scripts\python -m quantlab.compare MT5:US100.cash 5m "OpeningRangeBreakout rr=0" --from 2026-01-01`
+- Narrative test (sweep + fast flip): `.venv\Scripts\python -m quantlab.narrative [--ltf 15m --htf 4h]`
 - Leg events (50% retracement outcomes): `.venv\Scripts\python -m quantlab.leg_events [--leg 1h --context 1d]`
 - Fill report (real slippage of the robot's trades): `.venv\Scripts\python -m quantlab.fills [--days 30]`
 - Edge finders: `python -m quantlab.edges`, `python -m quantlab.intraday_edges [--only ORB]`,
