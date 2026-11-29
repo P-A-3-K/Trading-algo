@@ -43,6 +43,16 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .stage.eq { height: clamp(300px, 40vh, 440px); }
 #chart, #equity { position: absolute; inset: 0; }
+.draw-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.drawbar { position: absolute; top: 40px; right: 72px; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  max-width: calc(100% - 90px); padding: 4px; border: 1px solid var(--line); border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent); }
+.drawbar[hidden] { display: none; }
+.drawbar button { padding: 6px 8px; }
+.drawbar .swatch { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
+.drawbar .swatch[aria-pressed="true"] { border-color: var(--fg); }
+.drawbar .hint { font: 12px var(--sans); color: var(--muted); padding: 0 4px; }
+.stage.drawing #chart { cursor: crosshair; }
 .results { display: flex; flex-direction: column; gap: 8px; }
 .results[hidden] { display: none; }
 .periodbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; margin-bottom: 12px;
@@ -234,11 +244,30 @@ footer a { color: inherit; }
       <button type="button" id="log" aria-pressed="false" title="Logarithmic price scale: equal % moves look equal">Log</button>
       <button type="button" id="tradesBtn" aria-pressed="true" title="Show or hide buy/sell arrows" hidden>Trades</button>
       <button type="button" id="swingsBtn" aria-pressed="true" title="Show or hide swing markers and level lines" hidden>Swings</button>
+      <button type="button" id="drawBtn" aria-pressed="false" title="Draw on the chart: path, line, rectangle, horizontal line">✎ Draw</button>
     </div>
   </header>
   <div class="stage">
     <div class="legend" id="legend"></div>
     <div id="chart"></div>
+    <div class="drawbar" id="drawBar" hidden role="toolbar" aria-label="Drawing tools">
+      <button type="button" data-tool="path" aria-pressed="false" title="Path: click point after point; double-click or Enter to finish">Path</button>
+      <button type="button" data-tool="line" aria-pressed="false" title="Line: two clicks">Line</button>
+      <button type="button" data-tool="rect" aria-pressed="false" title="Rectangle: two opposite corners">Rect</button>
+      <button type="button" data-tool="hline" aria-pressed="false" title="Horizontal line: one click">H-line</button>
+      <button type="button" data-tool="erase" aria-pressed="false" title="Eraser: click a drawing to delete it">Erase</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" class="swatch" data-color="--up" title="Green"></button>
+      <button type="button" class="swatch" data-color="--down" title="Red"></button>
+      <button type="button" class="swatch" data-color="--l1" title="Blue"></button>
+      <button type="button" class="swatch" data-color="--l2" title="Orange"></button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" id="drawMagnet" aria-pressed="true" title="Magnet: snap to the candle's open, high, low or close">Magnet</button>
+      <button type="button" id="drawUndo" title="Undo the last drawing (or the last point of a path in progress)">Undo</button>
+      <button type="button" id="drawClear" title="Delete all drawings on this chart">Clear</button>
+      <button type="button" id="drawCopy" title="Copy all drawings as text (exact times and prices) to paste anywhere">Copy</button>
+      <span class="hint" id="drawHint"></span>
+    </div>
   </div>
   <section class="results" id="results" hidden aria-label="Backtest results">
     <div class="periodbar" id="periodBar" hidden>
@@ -1209,4 +1238,203 @@ if (DATA.split && DATA.periods) {
   pick("test", false);
 }
 setRange(DATA.intraday ? 5 : 365);
+
+// ---- Drawing tools: path, line, rectangle, horizontal line ---------------------------------
+// Points are stored as (candle time, price), so drawings stay on their candles when you zoom or
+// scroll; saved per ticker and timeframe in this browser. "Copy" gives exact times and prices.
+(function drawingTools() {
+  const stage = document.querySelector(".stage"), barEl = document.getElementById("drawBar");
+  const drawBtn = document.getElementById("drawBtn"), hint = document.getElementById("drawHint");
+  if (!stage || !barEl || !drawBtn) return;
+  const canvas = document.createElement("canvas");
+  canvas.className = "draw-layer";
+  stage.appendChild(canvas);
+  const ctx = canvas.getContext("2d");
+  const ts = chart.timeScale();
+  const times = bars.map(b => b.time);
+  const KEY = `quantlab-draw:${DATA.ticker}:${DATA.timeframe || "1d"}`;
+  let drawings = [];
+  try { drawings = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { drawings = []; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(drawings)); } catch (e) {} };
+  let tool = null, colorToken = "--l1", magnet = true, draft = null, hover = null;
+  const NEED = { line: 2, rect: 2, hline: 1 };
+  const HINTS = { path: "Click points · double-click or Enter to finish · Esc cancels",
+                  line: "Click start and end", rect: "Click two opposite corners", hline: "Click a price",
+                  erase: "Click a drawing to delete it" };
+
+  const indexOf = t => {                               // candle index of a time (first at or after)
+    let lo = 0, hi = times.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (times[mid] < t) lo = mid + 1; else hi = mid; }
+    return lo;
+  };
+  const toXY = pt => {
+    const x = ts.logicalToCoordinate(indexOf(pt.t)), y = candles.priceToCoordinate(pt.p);
+    return x === null || y === null ? null : { x, y };
+  };
+  const chartEl = document.getElementById("chart");
+  const mainPaneHeight = () => { try { return chart.panes()[0].getHeight(); } catch (e) { return chartEl.clientHeight; } };
+  const fromXY = (x, y) => {                           // a point in the chart (px) -> {t, p}
+    if (x < 0 || y < 0 || y > mainPaneHeight() || x > chartEl.clientWidth - candles.priceScale().width()) return null;
+    let i = Math.round(ts.coordinateToLogical(x));
+    if (!Number.isFinite(i)) return null;
+    i = Math.max(0, Math.min(times.length - 1, i));
+    let p = candles.coordinateToPrice(y);
+    if (p === null) return null;
+    if (magnet) {                                      // snap to O/H/L/C if within 14 px
+      const b = bars[i];
+      let best = null, bestD = 14;
+      [b.open, b.high, b.low, b.close].forEach(v => {
+        const yy = candles.priceToCoordinate(v);
+        if (yy !== null && Math.abs(yy - y) < bestD) { bestD = Math.abs(yy - y); best = v; }
+      });
+      if (best !== null) p = best;
+    }
+    return { t: times[i], p: Math.round(p * 1e6) / 1e6 };
+  };
+  const local = e => { const r = chartEl.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+
+  function setTool(t) {
+    tool = tool === t ? null : t;
+    draft = null;
+    barEl.querySelectorAll("[data-tool]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tool === tool)));
+    stage.classList.toggle("drawing", !!tool);
+    hint.textContent = tool ? HINTS[tool] : "Pick a tool · drag still scrolls, wheel zooms";
+  }
+  function finish() {
+    if (draft && draft.points.length >= (draft.type === "path" ? 2 : NEED[draft.type])) {
+      drawings.push(draft); save();
+    }
+    draft = null;
+  }
+  function addPoint(pt) {
+    if (!draft) draft = { type: tool, color: colorToken, points: [] };
+    const last = draft.points[draft.points.length - 1];
+    if (last && last.t === pt.t && last.p === pt.p) return;     // double-click repeats a point
+    draft.points.push(pt);
+    if (tool !== "path" && draft.points.length >= NEED[tool]) finish();
+  }
+
+  // distance from (x, y) to a drawing, in pixels (for the eraser)
+  const segDist = (px, py, a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
+    const u = L ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / L)) : 0;
+    return Math.hypot(px - (a.x + u * dx), py - (a.y + u * dy));
+  };
+  function distance(d, x, y) {
+    const pts = d.points.map(toXY);
+    if (pts.some(q => q === null)) return Infinity;
+    if (d.type === "hline") return Math.abs(y - pts[0].y);
+    if (d.type === "rect") {
+      const [a, b] = pts, c = { x: a.x, y: b.y }, e = { x: b.x, y: a.y };
+      return Math.min(segDist(x, y, a, e), segDist(x, y, e, b), segDist(x, y, b, c), segDist(x, y, c, a));
+    }
+    let m = Infinity;
+    for (let k = 1; k < pts.length; k++) m = Math.min(m, segDist(x, y, pts[k - 1], pts[k]));
+    return m;
+  }
+
+  // Mouse/touch on the chart itself: a click adds a point; a drag still scrolls the chart
+  let down = null;
+  chartEl.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; }, true);
+  chartEl.addEventListener("click", e => {
+    if (!tool || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+    const { x, y } = local(e);
+    if (tool === "erase") {
+      let best = -1, bestD = 8;
+      drawings.forEach((d, k) => { const dd = distance(d, x, y); if (dd < bestD) { bestD = dd; best = k; } });
+      if (best >= 0) { drawings.splice(best, 1); save(); }
+      return;
+    }
+    const pt = fromXY(x, y);
+    if (pt) addPoint(pt);
+  }, true);
+  chartEl.addEventListener("dblclick", () => { if (tool === "path") finish(); }, true);
+  chartEl.addEventListener("pointermove", e => {
+    if (!tool || tool === "erase") { hover = null; return; }
+    const { x, y } = local(e);
+    hover = fromXY(x, y);
+  }, true);
+  chartEl.addEventListener("pointerleave", () => { hover = null; });
+  document.addEventListener("keydown", e => {
+    if (!tool || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+    if (e.key === "Escape") { if (draft) draft = null; else setTool(tool); }
+    else if (e.key === "Enter") finish();
+    else if ((e.key === "Backspace" || e.key === "Delete") && draft) { draft.points.pop(); if (!draft.points.length) draft = null; e.preventDefault(); }
+  });
+
+  function paintDrawing(d, extra) {
+    const pts = d.points.concat(extra ? [extra] : []).map(toXY).filter(q => q !== null);
+    if (!pts.length) return;
+    const col = css(d.color) || "#7aa2ff";
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.setLineDash([]);
+    if (d.type === "hline") {
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(0, pts[0].y); ctx.lineTo(canvas.clientWidth, pts[0].y); ctx.stroke();
+      return;
+    }
+    if (d.type === "rect" && pts.length >= 2) {
+      const [a, b] = pts;
+      ctx.globalAlpha = 0.12; ctx.fillRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+      ctx.globalAlpha = 1; ctx.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+      return;
+    }
+    ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke();
+    pts.forEach(q => { ctx.beginPath(); ctx.arc(q.x, q.y, 3, 0, Math.PI * 2); ctx.fill(); });
+  }
+  function frame() {
+    const w = stage.clientWidth, h = stage.clientHeight, r = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) {
+      canvas.width = Math.round(w * r); canvas.height = Math.round(h * r);
+    }
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    drawings.forEach(d => paintDrawing(d));
+    if (draft) paintDrawing(draft, hover);
+    else if (hover && tool && tool !== "erase") paintDrawing({ type: "path", color: colorToken, points: [hover] });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // toolbar
+  drawBtn.addEventListener("click", () => {
+    const open = barEl.hidden;
+    barEl.hidden = !open;
+    drawBtn.setAttribute("aria-pressed", String(open));
+    if (!open) { finish(); if (tool) setTool(tool); } else setTool("path");
+  });
+  barEl.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => setTool(b.dataset.tool)));
+  const swatches = barEl.querySelectorAll(".swatch");
+  const paintSwatches = () => swatches.forEach(b => {
+    b.style.background = css(b.dataset.color);
+    b.setAttribute("aria-pressed", String(b.dataset.color === colorToken));
+  });
+  swatches.forEach(b => b.addEventListener("click", () => { colorToken = b.dataset.color; if (draft) draft.color = colorToken; paintSwatches(); }));
+  paintSwatches();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintSwatches);
+  const magBtn = document.getElementById("drawMagnet");
+  magBtn.addEventListener("click", () => { magnet = !magnet; magBtn.setAttribute("aria-pressed", String(magnet)); });
+  document.getElementById("drawUndo").addEventListener("click", () => {
+    if (draft) { draft.points.pop(); if (!draft.points.length) draft = null; }
+    else { drawings.pop(); save(); }
+  });
+  document.getElementById("drawClear").addEventListener("click", () => {
+    if (drawings.length && confirm(`Delete all ${drawings.length} drawings on this chart?`)) { drawings = []; draft = null; save(); }
+  });
+  const NAMES = { path: "Path", line: "Line", rect: "Rectangle", hline: "Horizontal line" };
+  const COLORS = { "--up": "green", "--down": "red", "--l1": "blue", "--l2": "orange" };
+  function asText() {
+    const head = `Drawings on ${DATA.ticker} ${DATA.timeframe || "1d"}` + (DATA.intraday ? " (New York time)" : "");
+    return [head].concat(drawings.map((d, k) => `${k + 1}. ${NAMES[d.type]} (${COLORS[d.color] || d.color}): ` +
+      d.points.map(q => `${fmtTime(q.t)} @ ${q.p.toFixed(q.p >= 100 ? 2 : q.p >= 1 ? 4 : 6)}`).join("  ->  "))).join("\n");
+  }
+  const copyBtn = document.getElementById("drawCopy");
+  copyBtn.addEventListener("click", async () => {
+    finish();
+    const text = asText();
+    try { await navigator.clipboard.writeText(text); copyBtn.textContent = "Copied ✓"; }
+    catch (e) { window.prompt("Copy this text (Ctrl+C):", text); }
+    setTimeout(() => { copyBtn.textContent = "Copy"; }, 1500);
+  });
+  window.quantlabDrawings = { get: () => drawings, text: asText, state: () => ({ tool, draft }) };   // for tests
+})();
 </script>

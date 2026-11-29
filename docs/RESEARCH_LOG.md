@@ -153,6 +153,10 @@ sizing and the 15:58 flatten all verified in the journal.
 - MT5 loading now falls back to saved candles when the connected broker doesn't know the
   symbol (e.g. DE40 saved from MetaQuotes while logged into FTMO).
 - EA: automatic magic number is unique per symbol, so several charts can run at once.
+- Chart drawing tools (2026-11-29): "✎ Draw" on the chart page: path, line, rectangle, horizontal
+  line, eraser, magnet (snaps to O/H/L/C), saved per ticker+timeframe in the browser; "Copy" gives
+  exact times and prices as text, so the user can show precisely how they read a chart.
+  Lightweight Charts' own click events drop clicks; the tools listen to the mouse directly.
 - Chart lines with gaps (e.g. a stop-loss line between trades) were joined by a slanted line:
   Lightweight Charts 5 joins across empty points. Now the connecting piece is transparent.
 

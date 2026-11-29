@@ -229,3 +229,9 @@ def test_plan_routes(server):
     d = json.loads(body)
     assert d["rules"]["min_days"] == 4 and d["rows"][-1]["label"].startswith("Your plan")
     assert get(server + "/api/prop/plan?ticker=TEST&strategy=SmaCrossover&plan_split=0")[0] == 400
+
+
+def test_chart_has_drawing_tools_and_swing_payload(server):
+    status, body = get(server + "/?ticker=test&strategy=SwingStructure")
+    assert status == 200 and 'id="drawBtn"' in body and 'data-tool="path"' in body
+    assert '"marks":[{' in body and '"levels":[' in body
