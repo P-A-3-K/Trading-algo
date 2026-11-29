@@ -80,8 +80,17 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    coin flip, **rejected**. Surprise in the baseline: EVERY 15m break of structure wins only
    46.6% +/-0.3 (A, 139k) / 47.0% +/-0.5 (B, 39k) at 1:1: small breaks tend to REVERSE, so the
    fade wins ~53% (~+0.08 R gross, ~+0.04 R after 1 bp, typical stop 25 bp). A sweep removes the
-   reversal tendency (~49.5%) without adding an edge. To check: regular hours only (Alpaca data
-   includes thin pre/after-market), costs 0.5-2 bp; rows added ("1a"-"1d", "fade R").
+   reversal tendency (~49.5%) without adding an edge. Checked: **regular hours 49.3% (A) / 49.4%
+   (B)**, fade R negative even at 0.5 bp; the reversal exists only OUTSIDE regular hours (43.4 /
+   44.6%): thin pre/after-market prints, not tradeable. **Rejected.** Lesson: distrust effects that
+   live only in extended hours.
+   **Structure research summary:** legs, 50% retracements, daily context, the sweep narrative and
+   breaks of structure show no edge in regular hours. The AI route on these inputs is judged low
+   value for now (flat ingredients). Back to ORB, the only measured edge.
+   2026-11-29: **ORB in-play test** built: `python -m quantlab.orb_inplay [--cost 1]`. Each ORB trade
+   (30-minute range, rr 0) gets its day's relative volume (9:30-10:00 vs the previous 14 days) and
+   relative range (opening range / average daily range of the previous 14 days); thirds set from
+   2017-24; edge per trade in bp before/after costs, A vs B. Results: TBD.
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 
@@ -207,6 +216,7 @@ sizing and the 15:58 flatten all verified in the journal.
 - Update: `git pull`. App: `start.bat`.
 - MT5 data: `.venv\Scripts\python -m quantlab.mt5 download US100.cash` (MT5 open, logged in).
 - A/B test: `.venv\Scripts\python -m quantlab.compare MT5:US100.cash 5m "OpeningRangeBreakout rr=0" --from 2026-01-01`
+- ORB in-play test: `.venv\Scripts\python -m quantlab.orb_inplay [--cost 1]`
 - Narrative test (sweep + fast flip): `.venv\Scripts\python -m quantlab.narrative [--ltf 15m --htf 4h]`
 - Leg events (50% retracement outcomes): `.venv\Scripts\python -m quantlab.leg_events [--leg 1h --context 1d]`
 - Fill report (real slippage of the robot's trades): `.venv\Scripts\python -m quantlab.fills [--days 30]`
