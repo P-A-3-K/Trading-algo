@@ -90,7 +90,12 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    2026-11-29: **ORB in-play test** built: `python -m quantlab.orb_inplay [--cost 1]`. Each ORB trade
    (30-minute range, rr 0) gets its day's relative volume (9:30-10:00 vs the previous 14 days) and
    relative range (opening range / average daily range of the previous 14 days); thirds set from
-   2017-24; edge per trade in bp before/after costs, A vs B. Results: TBD.
+   2017-24; edge per trade in bp before/after costs, A vs B.
+   **Result (30m range, 11 ETFs, ~26k trades):** all trades +2.22 bp (A) / +1.60 bp (B) gross.
+   In-play does NOT help: high relative volume third 2.17 / -0.32; high relative range 1.28 /
+   1.77; both high 1.45 / 1.59. (Zarattini's effect is cross-sectional for single stocks; on
+   index/gold/FX ETFs busy opens = news whipsaws.) "Neither high" (quiet days) +2.61 / +2.81 bp,
+   but that was noticed AFTER the fact: hypothesis only. Robustness check pending: --range 15 / 60.
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 
