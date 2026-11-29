@@ -75,8 +75,13 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    previous HTF extreme and the last LTF extreme pierced it first; grind = >=3 LTF legs from the
    HTF turn with efficiency < 0.5; fast = flip >= 2x the approach's speed. Trade 1:1 (stop at the
    sweep extreme). Every break recorded for comparison groups. Verified: no look-ahead (cut-off
-   test), outcomes recomputed. Results: TBD (the container's cached SPY 5m has bad spikes; real
-   test on the user's Alpaca data).
+   test), outcomes recomputed.
+   **Result (15m in 4h, 11 ETFs):** full narrative 49.5% +/-3.2 (A, 938) / 50.0% +/-6.0 (B, 270):
+   coin flip, **rejected**. Surprise in the baseline: EVERY 15m break of structure wins only
+   46.6% +/-0.3 (A, 139k) / 47.0% +/-0.5 (B, 39k) at 1:1: small breaks tend to REVERSE, so the
+   fade wins ~53% (~+0.08 R gross, ~+0.04 R after 1 bp, typical stop 25 bp). A sweep removes the
+   reversal tendency (~49.5%) without adding an edge. To check: regular hours only (Alpaca data
+   includes thin pre/after-market), costs 0.5-2 bp; rows added ("1a"-"1d", "fade R").
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 
