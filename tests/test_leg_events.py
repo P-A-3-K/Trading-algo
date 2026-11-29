@@ -57,3 +57,27 @@ def test_summary_counts_and_r():
     row = s.loc[("B 2025+", "all")]
     assert row["decided"] >= 1 and 0 <= row["end first %"] <= 100
     assert "end first %" in L.show(s)
+
+
+def test_daily_context_uses_no_future_data():
+    import numpy as np
+    rng = np.random.default_rng(11)
+    days = pd.bdate_range("2026-01-05", periods=60)
+    times = pd.timedelta_range("09:30:00", "15:55:00", freq="5min")
+    idx = (pd.DatetimeIndex(np.repeat(days.values, len(times))) + np.tile(times, len(days))).tz_localize(
+        "America/New_York")
+    c = 100 * np.exp(np.cumsum(rng.normal(0, 0.0015, len(idx))))
+    o = np.r_[c[0], c[:-1]]
+    b = pd.DataFrame({"open": o, "high": np.maximum(o, c) * 1.0004, "low": np.minimum(o, c) * 0.9996,
+                      "close": c, "volume": 1.0}, index=idx)
+    full = L.events(b, "1h", "1d", 2)
+    assert len(full) > 20 and set(full.daily_leg) >= {"with", "against"}
+    for _, ev in full.iloc[5::max(1, len(full) // 8)].iterrows():
+        cut = L.events(b[b.index <= ev.time], "1h", "1d", 2)        # the world as it was at the event
+        same = cut[(cut.time == ev.time) & (cut.start == ev.start)]
+        assert len(same) == 1
+        assert same.iloc[0].daily_leg == ev.daily_leg and same.iloc[0].context == ev.context
+        assert (same.iloc[0].daily_pos == ev.daily_pos) or (np.isnan(ev.daily_pos) and np.isnan(same.iloc[0].daily_pos))
+    bd = L.breakdown(full.assign(time=full.time - pd.Timedelta(days=365 * 2)).pipe(
+        lambda x: pd.concat([x, full])), cost_bp=0)
+    assert {"leg size", "pullback", "daily leg", "daily position"} <= set(bd.index.get_level_values(0))

@@ -56,7 +56,13 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    --days 5`. Leg known when the other colour's first candle closes; event = first return to
    50% before the leg extends; outcome on 5m candles = end first / start first / unclear (same
    candle) / timeout; context = colour of the last closed context candle (with/against).
-   Summary per period A/B and group, avg R of a with-the-leg 1:1 trade after costs. Results: TBD.
+   Summary per period A/B and group, avg R of a with-the-leg 1:1 trade after costs.
+   **Result (1h legs, daily context, 11 ETFs, ~41k events):** a coin flip. End first 49.6% (A) /
+   49.3% (B); with the daily candle colour 49.3 / 48.9, against 50.1 / 49.8; up legs 51.8 / 50.1
+   vs down 47.4 / 48.5 (= the market's upward drift). avg R slightly negative everywhere.
+   Next: breakdowns (leg size, pullback speed, leg length, time of day) and a better context
+   (the daily candle legs themselves: direction of the daily leg in progress + where price sits
+   in the last confirmed daily leg), verified causal by a cut-off test.
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 
