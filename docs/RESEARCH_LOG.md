@@ -52,6 +52,11 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    except where data feeds differ (a doji in the user's data). A leg is known when the first
    candle of the other colour closes. Plan: these legs are the finest structure; swings of legs
    give bigger levels; then the 50% event table on them.
+   2026-11-29: **event table built**: `python -m quantlab.leg_events [tickers] --leg 1h --context 1d
+   --days 5`. Leg known when the other colour's first candle closes; event = first return to
+   50% before the leg extends; outcome on 5m candles = end first / start first / unclear (same
+   candle) / timeout; context = colour of the last closed context candle (with/against).
+   Summary per period A/B and group, avg R of a with-the-leg 1:1 trade after costs. Results: TBD.
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 
@@ -177,6 +182,7 @@ sizing and the 15:58 flatten all verified in the journal.
 - Update: `git pull`. App: `start.bat`.
 - MT5 data: `.venv\Scripts\python -m quantlab.mt5 download US100.cash` (MT5 open, logged in).
 - A/B test: `.venv\Scripts\python -m quantlab.compare MT5:US100.cash 5m "OpeningRangeBreakout rr=0" --from 2026-01-01`
+- Leg events (50% retracement outcomes): `.venv\Scripts\python -m quantlab.leg_events [--leg 1h --context 1d]`
 - Fill report (real slippage of the robot's trades): `.venv\Scripts\python -m quantlab.fills [--days 30]`
 - Edge finders: `python -m quantlab.edges`, `python -m quantlab.intraday_edges [--only ORB]`,
   `python -m quantlab.ftmo_orb`.
