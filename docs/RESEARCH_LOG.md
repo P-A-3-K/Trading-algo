@@ -12,7 +12,7 @@ what's next. Newest status first, then the history. Sharpe = yearly, after costs
 real edge in BOTH the long run and 2025-2026.
 
 **Where we are:** no strategy is ready for a paid challenge yet. The only surviving candidate is
-**ORB (opening range breakout, 30-minute range, no target, US session 9:30 New York) on a
+**ORB (opening range breakout, now a 60-minute range, no target, US session 9:30 New York) on a
 portfolio of GER40.cash + US100.cash + XAUUSD**, whose edge per trade is only 2-4x FTMO's
 cost per trade. The unknown that decides it is **real slippage** of stop orders.
 
@@ -99,9 +99,14 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    days 2.14/2.41 (15m), 0.75 in B for 60m where IN-PLAY is best (3.75/9.11): flips with the range
    length -> **both filters rejected**. Consistent instead: **longer opening range = bigger edge**
    per trade: 15m 1.98/0.97, 30m 2.22/1.60, **60m 2.62/2.71 bp** (A/B, all trades, +/-0.9/2.1).
-   Next: FTMO ORB check and portfolio Sharpe with a 60-minute range
-   (`ftmo_orb --range 60`, `intraday_edges --only ORB` now has 15m/30m/60m). If it holds, set the
-   demo robots' Opening range to 60.
+   **60-minute range confirmed (2026-11-29):** FTMO check edge/cost (2% slippage): GER40 4.7x,
+   US100 2.8x, gold 1.9x, US500 1.7x (rest < 1.1x). On FTMO's own 2026 candles after real costs
+   (2% slip) Sharpe US100 0.71 (30m: -0.13), GER40 0.33, gold 0.46: all three positive now.
+   11-ETF portfolio Sharpe low costs 1.02 / 0.76 (30m: 1.00 / 0.63), full 0.41 / 0.12. Per market,
+   full costs A/B: EWG 0.77/1.00, QQQ 0.35/0.08, GLD 0.27/0.53: all positive in both periods.
+   **New main candidate: ORB 60m on GER40 + US100 + gold (Session US).** Next: set the demo
+   robots' Opening range to 60; measure the 3-market portfolio
+   (`intraday_edges EWG QQQ GLD --only "ORB 60m"`); then prop check + challenge plan.
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 
