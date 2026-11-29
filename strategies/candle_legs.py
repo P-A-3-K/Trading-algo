@@ -5,9 +5,9 @@ The rules (as a trader draws the path by hand):
     A single candle is a run. Every run counts, even a one-candle pullback.
   * Up leg: its turning point is the highest high of the run. If that highest high is on the
     LAST green candle and the first red candle after it has a higher high, the turning point is
-    that red candle's high instead.
-  * Down leg: the lowest low of the run; if it's on the last red candle and the first green
-    candle after has a lower low, that green candle's low.
+    that red candle's high instead. Likewise if it's on the FIRST green candle and the last red
+    candle before the run is higher (unless that candle holds the previous turning point).
+  * Down leg: the lowest low of the run; the mirror image (the green candle after or before).
   * Doji candles (open = close) continue the current run.
   * Real time: a leg is known to be over when the first candle of the other colour closes.
 This draws only: it never trades.
@@ -36,24 +36,29 @@ def colour_runs(bars: pd.DataFrame) -> list:
 
 
 def candle_legs(bars: pd.DataFrame) -> pd.DataFrame:
-    """The turning points: candle index, time, price, 'high'/'low', the run, and when it was known."""
+    """The turning points: candle index, time, price, 'high'/'low', the run, and when it was known.
+
+    Up leg = the highest high of its green run, extended by one candle on either side:
+      * after: if that high is on the run's LAST candle and the next (red) candle is higher, there;
+      * before: if it's on the run's FIRST candle and the candle before (the last red one) is higher,
+        there, unless that candle already holds the previous turning point (the path only moves forward).
+    Down legs: the mirror image with lows."""
     h, l = bars["high"].to_numpy(float), bars["low"].to_numpy(float)
-    n, rows = len(bars), []
+    n, rows, prev = len(bars), [], -1
     for s, e, sg in colour_runs(bars):
-        if sg > 0:
-            seg = h[s:e + 1]
-            i = s + int(np.argmax(seg))
-            top = seg.max()
-            if h[e] == top and e + 1 < n and h[e + 1] > top:   # the first red candle reached higher
-                i = e + 1
-            rows.append({"i": i, "price": h[i], "kind": "high", "run_start": s, "run_end": e})
-        else:
-            seg = l[s:e + 1]
-            i = s + int(np.argmin(seg))
-            bottom = seg.min()
-            if l[e] == bottom and e + 1 < n and l[e + 1] < bottom:   # the first green candle went lower
-                i = e + 1
-            rows.append({"i": i, "price": l[i], "kind": "low", "run_start": s, "run_end": e})
+        v = h if sg > 0 else -l                       # work on "higher is more extreme"
+        seg = v[s:e + 1]
+        j = s + int(np.argmax(seg))
+        i, best = j, v[j]
+        if j == e and e + 1 < n and v[e + 1] > best:            # the next candle went further
+            i, best = e + 1, v[e + 1]
+        # the candle before went further, unless it already holds the previous turning point
+        if j == s and s - 1 >= 0 and s - 1 > prev and v[s - 1] > best:
+            i, best = s - 1, v[s - 1]
+        i = max(i, prev)                                         # never behind the previous point
+        rows.append({"i": i, "price": h[i] if sg > 0 else l[i], "kind": "high" if sg > 0 else "low",
+                     "run_start": s, "run_end": e})
+        prev = i
     t = pd.DataFrame(rows, columns=["i", "price", "kind", "run_start", "run_end"])
     t["time"] = bars.index[t["i"].to_numpy()] if len(t) else []
     t["known_i"] = np.minimum(t["run_end"] + 1, n - 1) if len(t) else []   # the next candle's close
@@ -75,8 +80,8 @@ Reads the chart the way you trace it by hand: each **run of green candles** is a
 points, placed on the **wicks**.
 
 ## The rules
-- **Up leg**: the highest high of the green run. If it's on the last green candle and the first red candle after it has a higher high, that red candle's high.
-- **Down leg**: the lowest low of the red run. If it's on the last red candle and the first green candle after it has a lower low, that green candle's low.
+- **Up leg**: the highest high of the green run. If it's on the last green candle and the first red candle after it has a higher high, that red candle's high. If it's on the first green candle and the red candle just before the run is higher, that one (unless that candle already holds the previous turning point).
+- **Down leg**: the mirror image with lows: the lowest low of the red run, or the green candle just after or just before it if that went lower.
 - Every run counts, including one-candle pullbacks. Doji candles (open = close) continue the current run.
 
 ## Watch out

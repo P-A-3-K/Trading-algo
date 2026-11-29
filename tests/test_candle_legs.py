@@ -47,3 +47,29 @@ def test_strategy_draws_a_path():
     b = bars([(10, 11, 9, 10.8), (10.8, 11.5, 10, 10.2), (10.2, 12, 10.1, 11.8)])
     out = CandleLegs().run(b)
     assert len(out.paths) == 1 and len(out.paths[0]["points"]) == 3 and not out.marks
+
+
+def test_the_candle_before_the_run_can_hold_the_turning_point():
+    # SPY daily 10-16 Sep 2026: red run low, a gap-up red candle (11 Sep), a one-candle green run
+    b = bars([
+        (762.19, 762.58, 759.06, 760.51),   # 0 red
+        (756.15, 758.23, 754.77, 755.95),   # 1 red: the red run's low
+        (762.83, 764.48, 761.71, 762.40),   # 2 red (gap up): higher than the green candle after it
+        (757.12, 761.63, 756.05, 759.00),   # 3 green, alone
+        (758.24, 758.47, 754.28, 755.51),   # 4 red
+        (757.62, 759.78, 747.74, 752.18),   # 5 red
+    ])
+    pts = list(zip(candle_legs(b)["i"], candle_legs(b)["kind"]))
+    assert pts == [(1, "low"), (2, "high"), (5, "low")]      # the top is the red candle before the run
+
+
+def test_the_path_never_goes_back_in_time():
+    # the red run's low moves forward onto the green candle; the green run can't then use the candle before it
+    b = bars([
+        (10, 10.5, 9.0, 9.2),     # 0 red: low 9.0 on the run's last candle
+        (9.2, 9.6, 8.5, 9.5),     # 1 green: lower wick 8.5 -> the down leg's bottom moves here
+        (9.5, 11, 9.4, 10.8),     # 2 green
+        (10.8, 10.9, 10, 10.1),   # 3 red
+    ])
+    idx = list(candle_legs(b)["i"])
+    assert idx == sorted(idx) and idx[:2] == [1, 2]
