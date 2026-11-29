@@ -443,7 +443,7 @@ const levelSeries = [];
   });
 })();
 const swingsBtn = document.getElementById("swingsBtn");
-if (swingMarks.length || levelSeries.length) {
+if (swingMarks.length || levelSeries.length || (DATA.paths || []).length) {
   swingsBtn.hidden = false;
   swingsBtn.textContent = `Swings (${swingMarks.length.toLocaleString()})`;
   swingsBtn.addEventListener("click", () => {
@@ -1373,6 +1373,9 @@ setRange(DATA.intraday ? 5 : 365);
     else if ((e.key === "Backspace" || e.key === "Delete") && draft) { draft.points.pop(); if (!draft.points.length) draft = null; e.preventDefault(); }
   });
 
+  const lowerIdx = (arr, v) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < v) lo = m + 1; else hi = m; } return lo; };
+  const stratPaths = (DATA.paths || []).map(sp => ({ color: sp.color || "--l2", points: sp.points,
+                                                     idx: sp.points.map(q => indexOf(q.t)) }));
   function paintDrawing(d, extra) {
     const pts = d.points.concat(extra ? [extra] : []).map(toXY).filter(q => q !== null);
     if (!pts.length) return;
@@ -1399,6 +1402,13 @@ setRange(DATA.intraday ? 5 : 365);
     }
     ctx.setTransform(r, 0, 0, r, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    if (typeof showSwings === "undefined" || showSwings) {        // strategy paths (e.g. candle legs)
+      const vr = ts.getVisibleLogicalRange();
+      if (vr) stratPaths.forEach(sp => {                           // only the visible part (+1 point each side)
+        const a = Math.max(0, lowerIdx(sp.idx, vr.from) - 1), b = Math.min(sp.idx.length, lowerIdx(sp.idx, vr.to) + 2);
+        if (b - a >= 1) paintDrawing({ type: "path", color: sp.color, points: sp.points.slice(a, b) });
+      });
+    }
     drawings.forEach(d => paintDrawing(d));
     if (draft) paintDrawing(draft, hover);
     else if (hover && tool && tool !== "erase") paintDrawing({ type: "path", color: colorToken, points: [hover] });

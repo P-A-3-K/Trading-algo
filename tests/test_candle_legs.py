@@ -1,0 +1,49 @@
+"""Candle legs: colour runs, wick turning points, the 'next candle went further' rule."""
+import pandas as pd
+
+from strategies.candle_legs import CandleLegs, candle_legs, colour_runs
+
+
+def bars(rows):
+    df = pd.DataFrame(rows, columns=["open", "high", "low", "close"])
+    df["volume"] = 1.0
+    df.index = pd.bdate_range("2026-01-05", periods=len(df))
+    return df
+
+
+def test_runs_and_dojis():
+    b = bars([(1, 2, 0.5, 1.5), (1.5, 2.5, 1.4, 2), (2, 2.1, 1.9, 2), (2, 2.2, 1.0, 1.2), (1.2, 1.3, 0.8, 1.0)])
+    assert colour_runs(b) == [(0, 2, 1), (3, 4, -1)]          # the doji (row 2) continues the green run
+
+
+def test_turning_points_use_wicks_and_the_next_candle():
+    b = bars([
+        (10, 11, 9, 10.8),    # 0 green
+        (10.8, 12, 10.5, 11.9),  # 1 green: run's highest high is on its LAST candle (12)
+        (11.9, 12.5, 11, 11.2),  # 2 red: wick above 12 -> the up leg's top is HERE (12.5)
+        (11.2, 11.3, 10.2, 10.4),  # 3 red: run's lowest low on its last candle (10.2)
+        (10.4, 11.5, 10.0, 11.4),  # 4 green: wick below 10.2 -> the down leg's bottom is HERE (10.0)
+        (11.4, 11.6, 10.9, 11.0),  # 5 red: one-candle pullback still counts
+        (11.0, 13, 10.95, 12.8),   # 6 green
+    ])
+    t = candle_legs(b)
+    assert list(zip(t["i"], t["price"], t["kind"])) == [
+        (2, 12.5, "high"),    # the red candle's wick beat the last green candle's high
+        (4, 10.0, "low"),     # the green candle's wick beat the last red candle's low
+        (5, 11.6, "high"),    # one-candle green run; the next (red) candle reached higher
+        (5, 10.9, "low"),     # ...and that red candle is its own down leg: two points on one candle
+        (6, 13.0, "high"),
+    ]
+    assert list(t["known_i"][:2]) == [2, 4]   # a leg is known when the other colour's first candle closes
+
+
+def test_highest_high_not_on_last_candle_stays_in_the_run():
+    b = bars([(10, 13, 9.5, 11), (11, 12, 10.5, 11.5), (11.5, 14, 10, 10.5)])   # max on the FIRST green
+    t = candle_legs(b)
+    assert (t.iloc[0]["i"], t.iloc[0]["price"]) == (0, 13.0)   # the red candle's 14 doesn't move it
+
+
+def test_strategy_draws_a_path():
+    b = bars([(10, 11, 9, 10.8), (10.8, 11.5, 10, 10.2), (10.2, 12, 10.1, 11.8)])
+    out = CandleLegs().run(b)
+    assert len(out.paths) == 1 and len(out.paths[0]["points"]) == 3 and not out.marks

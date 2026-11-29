@@ -94,6 +94,12 @@ def lines_payload(lines: list) -> list:
              "level": l.level} for l in lines or []]
 
 
+def paths_payload(paths: list) -> list:
+    """Zigzag paths (Strategy.path) for the page."""
+    return [{"name": p["name"], "color": p["color"],
+             "points": [{"t": tkey(t), "p": round(float(v), 6)} for t, v in p["points"]]} for p in paths or []]
+
+
 def trades_payload(fills: pd.DataFrame) -> list:
     """Fills (quantlab.backtest.trades) in the format the page draws as arrows."""
     if fills is None:
@@ -271,7 +277,7 @@ def build_payload(ticker: str, strategy=None, adjusted: bool = True,
         df = pd.read_csv(dl.download(ticker), parse_dates=["Date"], index_col="Date")
     bpd = bars_per_day(df.index)
     plots, fills, equity, stats, luck, label = [], None, None, None, None, ""
-    marks, lines = [], []
+    marks, lines, paths = [], [], []
     periods, split = None, None
     if strategy is not None:
         from .backtest import fills_of, run_backtest, simulate
@@ -280,7 +286,7 @@ def build_payload(ticker: str, strategy=None, adjusted: bool = True,
             bars = dl.load_bars(ticker)
         out = strategy.run(bars)
         plots, fills = out.plots, fills_of(bars, out)
-        marks, lines = out.marks, out.level_lines
+        marks, lines, paths = out.marks, out.level_lines, out.paths
         from .costs import CostModel
         costs = costs or CostModel()
         prepared = costs.prepare(bars)
@@ -320,7 +326,7 @@ def build_payload(ticker: str, strategy=None, adjusted: bool = True,
             "timeframe": timeframe, "intraday": intraday, "bars_per_day": bpd,
             "is_index": ticker.startswith("^"), "source": source, "history": history if intraday else None,
             "bars": candles(df, adjusted), "plots": plots_payload(plots),
-            "marks": marks_payload(marks), "levels": lines_payload(lines),
+            "marks": marks_payload(marks), "levels": lines_payload(lines), "paths": paths_payload(paths),
             "trades": trades_payload(fills), "equity": equity, "stats": stats, "luck": luck,
             "split": split, "periods": periods}
 

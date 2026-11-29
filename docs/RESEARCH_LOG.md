@@ -40,6 +40,14 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    first return to 50% while the low is unbroken; outcome = high first or low first (1:1 bet,
    50% baseline, target = half the impulse so costs are tiny relative to it). Record features
    (level, impulse size vs ATR, speeds, volume, higher-timeframe trend, time of day).
+   2026-11-29: the user showed by hand-drawing how they read legs; written down as
+   **Candle legs** (`strategies/candle_legs.py`): green run = up leg, red run = down leg (one
+   candle counts; dojis continue the run); up leg's turning point = highest high of the run, but
+   if that's on the run's last candle and the first red candle after has a higher high, that red
+   high; mirror for down legs. Reproduced the user's QQQ 4h path (6-27 Nov 2026) point for point
+   except where data feeds differ (a doji in the user's data). A leg is known when the first
+   candle of the other colour closes. Plan: these legs are the finest structure; swings of legs
+   give bigger levels; then the 50% event table on them.
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 
