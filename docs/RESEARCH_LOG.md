@@ -95,7 +95,13 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    In-play does NOT help: high relative volume third 2.17 / -0.32; high relative range 1.28 /
    1.77; both high 1.45 / 1.59. (Zarattini's effect is cross-sectional for single stocks; on
    index/gold/FX ETFs busy opens = news whipsaws.) "Neither high" (quiet days) +2.61 / +2.81 bp,
-   but that was noticed AFTER the fact: hypothesis only. Robustness check pending: --range 15 / 60.
+   but that was noticed AFTER the fact: hypothesis only. Robustness check (--range 15 / 60): quiet
+   days 2.14/2.41 (15m), 0.75 in B for 60m where IN-PLAY is best (3.75/9.11): flips with the range
+   length -> **both filters rejected**. Consistent instead: **longer opening range = bigger edge**
+   per trade: 15m 1.98/0.97, 30m 2.22/1.60, **60m 2.62/2.71 bp** (A/B, all trades, +/-0.9/2.1).
+   Next: FTMO ORB check and portfolio Sharpe with a 60-minute range
+   (`ftmo_orb --range 60`, `intraday_edges --only ORB` now has 15m/30m/60m). If it holds, set the
+   demo robots' Opening range to 60.
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 

@@ -22,7 +22,9 @@ from . import edges as E
 A_START = pd.Timestamp("2017-01-01")
 
 STRATEGIES = {
+    "ORB 15m": ("OpeningRangeBreakout", {"range_minutes": 15, "rr": 0.0}),
     "ORB 30m": ("OpeningRangeBreakout", {"range_minutes": 30, "rr": 0.0}),
+    "ORB 60m": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 0.0}),
     "First/last half hour": ("IntradayMomentum", {}),
     "Late-day trend": ("IntradayMomentum", {"signal_from": "open", "signal_minutes": 300,
                                             "minutes_before_close": 60}),

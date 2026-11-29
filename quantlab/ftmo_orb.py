@@ -2,6 +2,7 @@
 
     python -m quantlab.ftmo_orb                  # all pairs below
     python -m quantlab.ftmo_orb US100.cash EURUSD
+    python -m quantlab.ftmo_orb --range 60          # 60-minute opening range (default 30)
 
 For every FTMO market (MT5 open, logged into FTMO) next to the ETF that stands in for it:
   * edge per trade  = average gross result of an ORB trade on the ETF, 2017-today (Alpaca),
@@ -30,9 +31,12 @@ PAIRS = {
 SLIPS = (0.0, 0.02, 0.05)
 
 
+RANGE_MINUTES = 30
+
+
 def orb(session: str):
     from . import strategies
-    return strategies.get("OpeningRangeBreakout")(range_minutes=30, rr=0.0, session=session)
+    return strategies.get("OpeningRangeBreakout")(range_minutes=RANGE_MINUTES, rr=0.0, session=session)
 
 
 def trade_table(out) -> pd.DataFrame:
@@ -113,13 +117,18 @@ def main(argv=None):
         print(__doc__)
         return
     print("Running ORB on FTMO's candles (MT5) and on the stand-in ETFs (Alpaca)...")
+    global RANGE_MINUTES
+    if "--range" in args:
+        i = args.index("--range")
+        RANGE_MINUTES, args = int(args[i + 1]), args[:i] + args[i + 2:]
+        print(f"  opening range: {RANGE_MINUTES} minutes")
     t = check(args or None)
     if t.empty:
         print("  Nothing loaded. Is MT5 open and logged into FTMO?")
         return
     print()
     print(show(t))
-    path = dl.DATA_DIR / "edges" / "ftmo_orb.csv"
+    path = dl.DATA_DIR / "edges" / ("ftmo_orb.csv" if RANGE_MINUTES == 30 else f"ftmo_orb_{RANGE_MINUTES}m.csv")
     path.parent.mkdir(parents=True, exist_ok=True)
     t.to_csv(path)
     print(f"\n  Saved in {path}")
