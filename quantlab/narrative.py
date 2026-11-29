@@ -164,8 +164,17 @@ def summarize(ev: pd.DataFrame, cost_bp: float = 1.0) -> pd.DataFrame:
     r = np.select([ev.outcome == "win", ev.outcome == "loss", ev.outcome == "timeout"],
                   [1.0, -1.0, ev["r_timeout"].fillna(0.0)], np.nan)
     ev["R"] = r - cost_bp / ev["risk_bp"]
+    ev["fade R"] = -r - cost_bp / ev["risk_bp"]        # the opposite trade: same levels, other side
+    t5 = pd.DatetimeIndex(ev["time"])
+    t5 = t5.tz_convert("America/New_York") if t5.tz is not None else t5
+    decided_at = t5.hour * 60 + t5.minute + 5           # the break candle closes at the end of this 5m bar
+    rth = np.asarray((decided_at >= 9 * 60 + 35) & (decided_at <= 15 * 60 + 45))
     g = ev.grind
-    cuts = {"1 every break (baseline)": ev.index == ev.index, "2 no sweep": ~ev.swept, "3 sweep": ev.swept,
+    cuts = {"1 every break (baseline)": ev.index == ev.index,
+            "1a every break, regular hours": rth, "1b every break, outside hours": ~rth,
+            "1c regular hours, breaks down": rth & (ev.side == "short").to_numpy(),
+            "1d regular hours, breaks up": rth & (ev.side == "long").to_numpy(),
+            "2 no sweep": ~ev.swept, "3 sweep": ev.swept,
             "4 sweep + grind": ev.swept & g, "5 sweep + fast flip": ev.swept & ev.fast,
             "5b grind + fast, no sweep": ~ev.swept & g & ev.fast,
             "6 FULL NARRATIVE": ev.narrative, "7 narrative, shorts": ev.narrative & (ev.side == "short"),
@@ -182,6 +191,7 @@ def summarize(ev: pd.DataFrame, cost_bp: float = 1.0) -> pd.DataFrame:
             row[f"{per} win %"] = p * 100 if n else np.nan
             row[f"{per} +/-"] = 196 * np.sqrt(p * (1 - p) / n) if n else np.nan
             row[f"{per} avg R"] = gp["R"].mean() if len(gp) else np.nan
+            row[f"{per} fade R"] = gp["fade R"].mean() if len(gp) else np.nan
             row[f"{per} risk bp"] = gp["risk_bp"].median() if len(gp) else np.nan
         rows.append(row)
     return pd.DataFrame(rows).set_index("group")
@@ -190,7 +200,7 @@ def summarize(ev: pd.DataFrame, cost_bp: float = 1.0) -> pd.DataFrame:
 def show(s: pd.DataFrame) -> str:
     t = s.copy().astype(object)
     for c in s.columns:
-        f = "{:,.0f}" if c.endswith(" n") or "risk" in c else ("{:+.3f}" if "avg R" in c else "{:.1f}")
+        f = "{:,.0f}" if c.endswith(" n") or "risk" in c else ("{:+.3f}" if c.endswith(" R") else "{:.1f}")
         t[c] = [("" if v != v else f.format(v)) for v in s[c]]
     return t.to_string()
 
@@ -231,7 +241,9 @@ def main(argv=None):
         return
     print()
     print(f"Trade at each break of structure: stop at the last extreme, 1:1 target. win % of decided trades "
-          f"(baseline ~50%); avg R after {opt['--cost']} bp costs. A = 2017-24, B = 2025+.")
+          f"(baseline ~50%); avg R after {opt['--cost']} bp costs.\n'fade R' = the opposite trade (enter against "
+          f"the break, target the last extreme, same distance stop), after the same costs. A = 2017-24, B = 2025+. "
+          f"Regular hours = decided 9:35-15:45 New York.")
     print(show(summarize(ev, float(opt["--cost"]))))
     path = dl.DATA_DIR / "edges" / "narrative.csv"
     path.parent.mkdir(parents=True, exist_ok=True)

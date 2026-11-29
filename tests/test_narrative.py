@@ -65,3 +65,16 @@ def test_summary(ev):
     s = N.summarize(ev.assign(time=ev.time + pd.DateOffset(years=-3)).pipe(lambda x: pd.concat([x, ev])))
     assert "6 FULL NARRATIVE" in s.index and s.loc["1 every break (baseline)", "A n"] > 0
     assert "win %" in N.show(s)
+
+
+def test_fade_r_is_the_opposite_trade_after_costs():
+    ev = pd.DataFrame({"time": pd.to_datetime(["2025-03-03 10:00", "2025-03-03 10:15", "2025-03-03 18:00"])
+                       .tz_localize("America/New_York"), "side": ["short", "long", "short"], "risk_bp": [20.0] * 3,
+                       "swept": [False] * 3, "grind": [False] * 3, "fast": [False] * 3, "narrative": [False] * 3,
+                       "outcome": ["win", "loss", "timeout"], "r_timeout": [np.nan, np.nan, 0.5]})
+    s = N.summarize(ev, cost_bp=1.0)
+    allb = s.loc["1 every break (baseline)"]
+    assert allb["B avg R"] == pytest.approx((1 - 1 + 0.5) / 3 - 0.05)
+    assert allb["B fade R"] == pytest.approx((-1 + 1 - 0.5) / 3 - 0.05)
+    assert s.loc["1a every break, regular hours", "B n"] == 2 and s.loc["1b every break, outside hours", "B n"] == 0
+    assert s.loc["1c regular hours, breaks down", "B win %"] == 100.0
