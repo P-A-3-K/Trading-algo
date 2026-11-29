@@ -262,7 +262,7 @@ footer a { color: inherit; }
       <button type="button" class="swatch" data-color="--l1" title="Blue"></button>
       <button type="button" class="swatch" data-color="--l2" title="Orange"></button>
       <span class="sep" aria-hidden="true"></span>
-      <button type="button" id="drawMagnet" aria-pressed="true" title="Magnet: snap to the candle's open, high, low or close">Magnet</button>
+      <button type="button" id="drawMagnet" aria-pressed="true" title="Magnet: snap to the candle's open, high, low or close when you click near it. Hold Ctrl to always stick to the nearest one">Magnet</button>
       <button type="button" id="drawUndo" title="Undo the last drawing (or the last point of a path in progress)">Undo</button>
       <button type="button" id="drawClear" title="Delete all drawings on this chart">Clear</button>
       <button type="button" id="drawCopy" title="Copy all drawings as text (exact times and prices) to paste anywhere">Copy</button>
@@ -1258,7 +1258,7 @@ setRange(DATA.intraday ? 5 : 365);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(drawings)); } catch (e) {} };
   let tool = null, colorToken = "--l1", magnet = true, draft = null, hover = null;
   const NEED = { line: 2, rect: 2, hline: 1 };
-  const HINTS = { path: "Click points · double-click or Enter to finish · Esc cancels",
+  const HINTS = { path: "Click points · double-click or Enter to finish · Esc cancels · hold Ctrl to stick to O/H/L/C",
                   line: "Click start and end", rect: "Click two opposite corners", hline: "Click a price",
                   erase: "Click a drawing to delete it" };
 
@@ -1273,16 +1273,17 @@ setRange(DATA.intraday ? 5 : 365);
   };
   const chartEl = document.getElementById("chart");
   const mainPaneHeight = () => { try { return chart.panes()[0].getHeight(); } catch (e) { return chartEl.clientHeight; } };
-  const fromXY = (x, y) => {                           // a point in the chart (px) -> {t, p}
+  // strong = Ctrl held (as in TradingView): always snap to the nearest O/H/L/C, however far
+  const fromXY = (x, y, strong = false) => {           // a point in the chart (px) -> {t, p}
     if (x < 0 || y < 0 || y > mainPaneHeight() || x > chartEl.clientWidth - candles.priceScale().width()) return null;
     let i = Math.round(ts.coordinateToLogical(x));
     if (!Number.isFinite(i)) return null;
     i = Math.max(0, Math.min(times.length - 1, i));
     let p = candles.coordinateToPrice(y);
     if (p === null) return null;
-    if (magnet) {                                      // snap to O/H/L/C if within 14 px
+    if (magnet || strong) {                            // snap to O/H/L/C (magnet: if within 14 px)
       const b = bars[i];
-      let best = null, bestD = 14;
+      let best = null, bestD = strong ? Infinity : 14;
       [b.open, b.high, b.low, b.close].forEach(v => {
         const yy = candles.priceToCoordinate(v);
         if (yy !== null && Math.abs(yy - y) < bestD) { bestD = Math.abs(yy - y); best = v; }
@@ -1345,16 +1346,26 @@ setRange(DATA.intraday ? 5 : 365);
       if (best >= 0) { drawings.splice(best, 1); save(); }
       return;
     }
-    const pt = fromXY(x, y);
+    const pt = fromXY(x, y, e.ctrlKey || e.metaKey);
     if (pt) addPoint(pt);
   }, true);
   chartEl.addEventListener("dblclick", () => { if (tool === "path") finish(); }, true);
   chartEl.addEventListener("pointermove", e => {
     if (!tool || tool === "erase") { hover = null; return; }
     const { x, y } = local(e);
-    hover = fromXY(x, y);
+    hover = fromXY(x, y, e.ctrlKey || e.metaKey);
   }, true);
   chartEl.addEventListener("pointerleave", () => { hover = null; });
+  // Hold Ctrl: the crosshair itself sticks to the nearest open/high/low/close (drawing or not)
+  let snapping = false;
+  chart.subscribeCrosshairMove(param => {
+    const ev = param.sourceEvent;
+    if (snapping || !param.point || !ev || !(ev.ctrlKey || ev.metaKey)) return;
+    const pt = fromXY(param.point.x, param.point.y, true);
+    if (!pt) return;
+    snapping = true;
+    try { chart.setCrosshairPosition(pt.p, pt.t, candles); } finally { snapping = false; }
+  });
   document.addEventListener("keydown", e => {
     if (!tool || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
     if (e.key === "Escape") { if (draft) draft = null; else setTool(tool); }
@@ -1435,6 +1446,6 @@ setRange(DATA.intraday ? 5 : 365);
     catch (e) { window.prompt("Copy this text (Ctrl+C):", text); }
     setTimeout(() => { copyBtn.textContent = "Copy"; }, 1500);
   });
-  window.quantlabDrawings = { get: () => drawings, text: asText, state: () => ({ tool, draft }) };   // for tests
+  window.quantlabDrawings = { get: () => drawings, text: asText, state: () => ({ tool, draft, hover }) };   // for tests
 })();
 </script>

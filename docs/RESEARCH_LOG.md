@@ -156,6 +156,7 @@ sizing and the 15:58 flatten all verified in the journal.
 - Chart drawing tools (2026-11-29): "✎ Draw" on the chart page: path, line, rectangle, horizontal
   line, eraser, magnet (snaps to O/H/L/C), saved per ticker+timeframe in the browser; "Copy" gives
   exact times and prices as text, so the user can show precisely how they read a chart.
+  Hold Ctrl (as in TradingView): the crosshair and clicked points stick to the nearest O/H/L/C.
   Lightweight Charts' own click events drop clicks; the tools listen to the mouse directly.
 - Chart lines with gaps (e.g. a stop-loss line between trades) were joined by a slanted line:
   Lightweight Charts 5 joins across empty points. Now the connecting piece is transparent.
