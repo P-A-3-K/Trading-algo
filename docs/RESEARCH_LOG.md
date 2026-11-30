@@ -16,7 +16,9 @@ real edge in BOTH the long run and 2025-2026.
 portfolio of GER40.cash + US100.cash + XAUUSD**, whose edge per trade is only 2-4x FTMO's
 cost per trade. The unknown that decides it is **real slippage** of stop orders.
 
-**Next step (agreed direction, not started):**
+**Next step (updated 2026-11-30):** demo robots on the 60-minute ORB plan (2x challenge sizing);
+measure real costs with the fill report; buy the FTMO 2-Step 100K only if costs hold.
+**Earlier next step (kept for history):**
 1. ~~Build a fill report~~ done: `python -m quantlab.fills` (asked vs got price for every robot
    fill, slippage in bp, cost per round trip vs the backtest's assumption).
 2. Run `QuantLabORB` on an FTMO demo on GER40.cash, US100.cash, XAUUSD, all `Session = US`,
@@ -111,6 +113,19 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    0.69 (A) / **0.85 (B)**, low costs 1.21 / 1.37, no costs 1.63 / 1.80; return/yr 6.6% / 8.9%;
    worst DD -14.3% / -10.1%; 3/3 markets positive in B. Best and steadiest result so far
    (stronger in 2025+ than before). Next: prop check + challenge plan on it (Portfolio page).
+   **Portfolio page, 2016-2026, FTMO-like costs (custom: spread 0.4 bp, slippage 5% of a 5m range,
+   no commission/impact), equal risk (EWG 33.5%, QQQ 25.6%, GLD 40.8%):** return 3.8%/yr, Sharpe
+   0.78, worst DD -6.8% (legs: EWG 0.85, QQQ 0.30, GLD 0.41; corr EWG-QQQ 0.39, gold ~0).
+   (With the app's default "Realistic" costs, 1 bp spread, Sharpe was 0.16: ORB lives or dies by
+   costs; at a retail ETF broker it doesn't work.) Prop check FTMO 2-Step: 1x pass 38% / fail 2%
+   (24.5 mo); 1.5x 60/10 (17.9 mo); **2x 67/21 (13.4 mo), funded survives 1 yr 91%**; 3x 61/38.
+   Challenge plans (36 months, fee EUR 540): 2x->1x funded 30% in 12 mo / 66% in 24, net avg
+   EUR 4,787 (bad 10% -1,080, good 10% 11,477); 2x with cushion 27/56%, EUR 4,133; 3x->1x 56/86%,
+   EUR 6,586 (most sensitive to a weaker edge).
+   **Decision (2026-11-30): plan = 2x challenge -> 1x funded (cushion optional), NOT bought yet.**
+   Demo robots set to the plan (Opening range 60, take profit 0, weights GER40 0.335 / US100 0.256
+   / gold 0.408, Multiplier 2, CushionMultiplier 1). Buy only after the fill report shows real
+   cost per round trip <= ~1.5-2 bp (the run above assumed ~0.8 bp spread + 5% slippage).
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 
