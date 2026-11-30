@@ -273,11 +273,11 @@ class Strategy:
         self._paths.append({"name": name, "color": color, "width": int(width),
                             "points": [(t, float(p)) for t, p in points]})
 
-    def box(self, start, end, top: float, bottom: float, color: str = None, label: str = ""):
+    def box(self, start, end, top: float, bottom: float, color: str = None, label: str = "", alpha: float = 0.10):
         """Draw a translucent rectangle from candle `start` to candle `end` between two prices
         (e.g. a consolidation range). color: a theme token like "--up", "--down", "--l1"."""
         self._boxes.append({"start": start, "end": end, "top": float(top), "bottom": float(bottom),
-                            "color": color, "label": label})
+                            "color": color, "label": label, "alpha": float(alpha)})
 
     def trade(self, entry_date, entry_price, side, size=1.0, exit_date=None, exit_price=None,
               stop=None, target=None, exit_reason=""):

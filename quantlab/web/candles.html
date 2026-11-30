@@ -342,6 +342,8 @@ chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
 
 // Strategy lines: "price" pane draws over the candles, "lower" in a panel below
 const PALETTE = ["--l1", "--l2", "--l3", "--l4"];
+// a strategy may name a theme color ("--l2") or give a real one ("#f0a63a")
+const plotColor = p => p.color ? (p.color.startsWith("--") ? css(p.color) : p.color) : css(p.token);
 // The chart library joins a line across empty points; to show a gap, the piece of line that
 // starts at the point before it is made transparent (a point's color applies from it onwards)
 const gapped = pts => {
@@ -481,7 +483,7 @@ function paint() {
   candles.applyOptions({ upColor: up, downColor: down, wickUpColor: up, wickDownColor: down });
   const vu = css("--vol-up"), vd = css("--vol-down");
   volume.setData(bars.map(b => ({ time: b.time, value: b.volume, color: b.close >= b.open ? vu : vd })));
-  plots.forEach(p => p.series.applyOptions({ color: p.color || css(p.token) }));
+  plots.forEach(p => p.series.applyOptions({ color: plotColor(p) }));
   if (typeof levelSeries !== "undefined") levelSeries.forEach(z => z.series.applyOptions({ color: levelColor(z.level) }));
   if (typeof drawMarkers === "function") drawMarkers();
 }
@@ -509,7 +511,7 @@ function showBar(b) {
     `<span style="color:${col}">${c >= 0 ? "+" : ""}${(c * 100).toFixed(2)}%</span><span>Vol <b>${vol(b.volume)}</b></span>` +
     plots.map(p => {
       const v = p.byTime.get(b.time);
-      return `<span><i class="sw" style="background:${p.color || css(p.token)}"></i>${esc(p.name)} <b>${v === undefined ? "–" : fmt(v)}</b></span>`;
+      return `<span><i class="sw" style="background:${plotColor(p)}"></i>${esc(p.name)} <b>${v === undefined ? "–" : fmt(v)}</b></span>`;
     }).join("") +
     (fillsByTime.get(b.time) || []).map(f => {
       const sd = SIDES[f.side], pct = v => Math.round(Math.abs(v) * 100) + "%";
@@ -1413,8 +1415,9 @@ setRange(DATA.intraday ? 5 : 365);
         if (x0 === null || x1 === null || y0 === null || y1 === null) return;
         const col = css(bx.color || "--l1") || "#7aa2ff";
         ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([]);
-        ctx.globalAlpha = 0.10; ctx.fillRect(x0, Math.min(y0, y1), Math.max(1, x1 - x0), Math.abs(y1 - y0));
-        ctx.globalAlpha = 0.55; ctx.strokeRect(x0, Math.min(y0, y1), Math.max(1, x1 - x0), Math.abs(y1 - y0));
+        const fillA = bx.alpha ?? 0.10;
+        ctx.globalAlpha = fillA; ctx.fillRect(x0, Math.min(y0, y1), Math.max(1, x1 - x0), Math.abs(y1 - y0));
+        if (fillA <= 0.2) { ctx.globalAlpha = 0.55; ctx.strokeRect(x0, Math.min(y0, y1), Math.max(1, x1 - x0), Math.abs(y1 - y0)); }
         ctx.globalAlpha = 1;
         if (bx.label && x1 - x0 > 30) { ctx.font = "11px " + css("--mono"); ctx.fillText(bx.label, x0 + 3, Math.min(y0, y1) - 3); }
       });

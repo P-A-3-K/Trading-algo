@@ -103,7 +103,7 @@ def paths_payload(paths: list) -> list:
 def boxes_payload(boxes: list) -> list:
     """Rectangles (Strategy.box) for the page."""
     return [{"t0": tkey(b["start"]), "t1": tkey(b["end"]), "top": round(b["top"], 6), "bottom": round(b["bottom"], 6),
-             "color": b["color"], "label": b["label"]} for b in boxes or []]
+             "color": b["color"], "label": b["label"], "alpha": b.get("alpha", 0.10)} for b in boxes or []]
 
 
 def trades_payload(fills: pd.DataFrame) -> list:

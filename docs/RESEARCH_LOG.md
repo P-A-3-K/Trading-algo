@@ -147,6 +147,11 @@ last legs) missed clear trends because daily candle legs are tiny and pull back 
 STRUCTURE on major swings (pullbacks < 1.5 ATR merged, Dow: HH+HL = up, LH+LL = down, else range,
 a close beyond the last major low/high ends a trend) matches the eye (GLD 2025-26). Causal (cut-off
 test). Awaiting the user's by-eye check.
+Layer 3 (volume profile) built 2026-11-30: per-session profiles from 5m candles (volume spread
+evenly over each candle's range, regular hours), POC + 70% value area, yesterday's and a 5-session
+composite's levels per candle, position vs value, thin/thick density, developing POC; drawn as
+per-day histograms + yesterday's POC/VAH/VAL lines. No order book available (Alpaca: bars, trades,
+top-of-book quotes; FTMO CFDs: tick volume only).
 
 ---
 
