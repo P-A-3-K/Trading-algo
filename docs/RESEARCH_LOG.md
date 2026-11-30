@@ -152,6 +152,9 @@ evenly over each candle's range, regular hours), POC + 70% value area, yesterday
 composite's levels per candle, position vs value, thin/thick density, developing POC; drawn as
 per-day histograms + yesterday's POC/VAH/VAL lines. No order book available (Alpaca: bars, trades,
 top-of-book quotes; FTMO CFDs: tick volume only).
+Layer 4 (fair value gaps as a reading) built 2026-11-30: gaps >= 0.25 ATR from formation to fill,
+nearest open bullish/bearish gap readings, fill %, inside/nearby/new; green/red boxes, optional
+higher-timeframe gaps. QQQ 5m (3 months): ~1,640 gaps, 98% eventually filled.
 
 ---
 
