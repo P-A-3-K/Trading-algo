@@ -41,6 +41,14 @@ does price move up X or down X first, X = a fixed step sized to normal volatilit
 session ends (FTMO swaps)? Symmetric, so the baseline is 50%. Variants later: 2:1, or "does the
 higher-timeframe leg continue".
 
+## Dataset (built 2026-11-30)
+
+`python -m quantlab.ai_dataset build` -> `data/ai/<TICKER>.pkl.gz` (one row per 15-minute decision
+moment 9:45-15:30 NY; target up X / down X first by 16:00, X = 1/4 of the average daily range of
+the previous 14 days; ~55 readings from layers 1-4 + context; every input passes the cut-off test).
+`python -m quantlab.ai_dataset scan`: each reading's lowest vs highest fifth (boundaries from
+2017-24), up-first % in A and B, ranked by the weaker period's spread when both agree.
+
 ## The model
 
 1. Each layer alone first: does it carry any information (2017-24 vs 2025+)?

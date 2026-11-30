@@ -155,6 +155,8 @@ top-of-book quotes; FTMO CFDs: tick volume only).
 Layer 4 (fair value gaps as a reading) built 2026-11-30: gaps >= 0.25 ATR from formation to fill,
 nearest open bullish/bearish gap readings, fill %, inside/nearby/new; green/red boxes, optional
 higher-timeframe gaps. QQQ 5m (3 months): ~1,640 gaps, 98% eventually filled.
+AI dataset builder + single-reading scan built 2026-11-30 (`quantlab.ai_dataset build|scan`);
+results TBD (needs the user's Alpaca history).
 
 ---
 
@@ -279,6 +281,7 @@ sizing and the 15:58 flatten all verified in the journal.
 - MT5 data: `.venv\Scripts\python -m quantlab.mt5 download US100.cash` (MT5 open, logged in).
 - A/B test: `.venv\Scripts\python -m quantlab.compare MT5:US100.cash 5m "OpeningRangeBreakout rr=0" --from 2026-01-01`
 - ORB in-play test: `.venv\Scripts\python -m quantlab.orb_inplay [--cost 1]`
+- AI dataset: `.venv\Scripts\python -m quantlab.ai_dataset build` then `... scan`
 - Narrative test (sweep + fast flip): `.venv\Scripts\python -m quantlab.narrative [--ltf 15m --htf 4h]`
 - Leg events (50% retracement outcomes): `.venv\Scripts\python -m quantlab.leg_events [--leg 1h --context 1d]`
 - Fill report (real slippage of the robot's trades): `.venv\Scripts\python -m quantlab.fills [--days 30]`
