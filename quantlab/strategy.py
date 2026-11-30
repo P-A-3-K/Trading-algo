@@ -185,6 +185,7 @@ class StrategyResult:
     trades: Optional[list] = None     # set for trade-based strategies (self.trade)
     marks: list = field(default_factory=list)          # self.mark(...)
     paths: list = field(default_factory=list)          # self.path(...)
+    boxes: list = field(default_factory=list)          # self.box(...)
     level_lines: list = field(default_factory=list)    # self.level_line(...)
 
 
@@ -209,7 +210,7 @@ class Strategy:
         self.settings = {k: p.coerce(k, settings.get(k, p.default))
                          for k, p in self.all_params().items()}
         self.validate()
-        self._plots, self._trades, self._marks, self._level_lines, self._paths = [], [], [], [], []
+        self._plots, self._trades, self._marks, self._level_lines, self._paths, self._boxes = [], [], [], [], [], []
 
     # Settings read like attributes: self.fast, self.slow, ...
     def __getattr__(self, item):
@@ -272,6 +273,12 @@ class Strategy:
         self._paths.append({"name": name, "color": color, "width": int(width),
                             "points": [(t, float(p)) for t, p in points]})
 
+    def box(self, start, end, top: float, bottom: float, color: str = None, label: str = ""):
+        """Draw a translucent rectangle from candle `start` to candle `end` between two prices
+        (e.g. a consolidation range). color: a theme token like "--up", "--down", "--l1"."""
+        self._boxes.append({"start": start, "end": end, "top": float(top), "bottom": float(bottom),
+                            "color": color, "label": label})
+
     def trade(self, entry_date, entry_price, side, size=1.0, exit_date=None, exit_price=None,
               stop=None, target=None, exit_reason=""):
         """Record a trade with exact prices (for strategies with stops/targets).
@@ -291,7 +298,7 @@ class Strategy:
 
     def run(self, bars: pd.DataFrame) -> StrategyResult:
         """Compute positions and plots, and check the output is usable."""
-        self._plots, self._trades, self._marks, self._level_lines, self._paths = [], [], [], [], []
+        self._plots, self._trades, self._marks, self._level_lines, self._paths, self._boxes = [], [], [], [], [], []
         positions = self.compute(bars)
         trades = None
         if self._trades or positions is None:
@@ -317,7 +324,8 @@ class Strategy:
             raise ValueError(f"{self.name}: positions must be between -1 and 1")
         return StrategyResult(positions.rename(self.name), list(self._plots),
                               dict(self.settings), trades, marks=list(self._marks),
-                              level_lines=list(self._level_lines), paths=list(self._paths))
+                              level_lines=list(self._level_lines), paths=list(self._paths),
+                              boxes=list(self._boxes))
 
     # ---- Day trading (built-in "flat_at_close" setting) -----------------------------
     def day_trading(self, bars: pd.DataFrame) -> bool:

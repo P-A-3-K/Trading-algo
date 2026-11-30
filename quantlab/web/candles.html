@@ -443,7 +443,7 @@ const levelSeries = [];
   });
 })();
 const swingsBtn = document.getElementById("swingsBtn");
-if (swingMarks.length || levelSeries.length || (DATA.paths || []).length) {
+if (swingMarks.length || levelSeries.length || (DATA.paths || []).length || (DATA.boxes || []).length) {
   swingsBtn.hidden = false;
   swingsBtn.textContent = `Swings (${swingMarks.length.toLocaleString()})`;
   swingsBtn.addEventListener("click", () => {
@@ -1374,6 +1374,7 @@ setRange(DATA.intraday ? 5 : 365);
   });
 
   const lowerIdx = (arr, v) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < v) lo = m + 1; else hi = m; } return lo; };
+  const stratBoxes = (DATA.boxes || []).map(bx => ({ ...bx, i0: indexOf(bx.t0), i1: indexOf(bx.t1) }));
   const stratPaths = (DATA.paths || []).map(sp => ({ color: sp.color || "--l2", width: sp.width || 2, points: sp.points,
                                                      idx: sp.points.map(q => indexOf(q.t)) }));
   function paintDrawing(d, extra) {
@@ -1403,6 +1404,21 @@ setRange(DATA.intraday ? 5 : 365);
     }
     ctx.setTransform(r, 0, 0, r, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    if (typeof showSwings === "undefined" || showSwings) {        // strategy boxes (e.g. regimes)
+      const vr0 = ts.getVisibleLogicalRange();
+      if (vr0) stratBoxes.forEach(bx => {
+        if (bx.i1 < vr0.from - 1 || bx.i0 > vr0.to + 1) return;
+        const x0 = ts.logicalToCoordinate(bx.i0), x1 = ts.logicalToCoordinate(bx.i1);
+        const y0 = candles.priceToCoordinate(bx.top), y1 = candles.priceToCoordinate(bx.bottom);
+        if (x0 === null || x1 === null || y0 === null || y1 === null) return;
+        const col = css(bx.color || "--l1") || "#7aa2ff";
+        ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([]);
+        ctx.globalAlpha = 0.10; ctx.fillRect(x0, Math.min(y0, y1), Math.max(1, x1 - x0), Math.abs(y1 - y0));
+        ctx.globalAlpha = 0.55; ctx.strokeRect(x0, Math.min(y0, y1), Math.max(1, x1 - x0), Math.abs(y1 - y0));
+        ctx.globalAlpha = 1;
+        if (bx.label && x1 - x0 > 30) { ctx.font = "11px " + css("--mono"); ctx.fillText(bx.label, x0 + 3, Math.min(y0, y1) - 3); }
+      });
+    }
     if (typeof showSwings === "undefined" || showSwings) {        // strategy paths (e.g. candle legs)
       const vr = ts.getVisibleLogicalRange();
       if (vr) stratPaths.forEach(sp => {                           // only the visible part (+1 point each side)

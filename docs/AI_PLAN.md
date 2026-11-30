@@ -26,7 +26,7 @@ from higher timeframes onto a lower one.
 |---|---|---|---|
 | 1 | **Structure: candle legs** | the legs a trader draws (colour runs, wick turning points), on several timeframes | built (`strategies/candle_legs.py`) |
 | 1b | Swing levels | swing highs/lows ranked by prominence, untaken levels | built (`strategies/swing_structure.py`) |
-| 2 | **Regime: trend or consolidation** | is the market trending (which way, how strongly) or ranging (inside which box), as a human would say | next |
+| 2 | **Regime: trend or consolidation** | is the market trending (which way, how strongly) or ranging (inside which box), as a human would say | built (`strategies/market_regime.py`): Dow theory on major swings (legs, pullbacks < 1.5 ATR merged), break of structure ends a trend; scores: efficiency, structure, compression (ATR 14/100); box + position in it. First version: needs the user's by-eye check |
 | 3 | Volume profile | where volume actually traded: point of control (POC), value area, high/low volume nodes; is price inside value, at its edge, in a thin area | planned |
 | 4 | Imbalances: fair value gaps | unfilled FVGs above/below, size, age, partly filled | planned (an FVG strategy exists, needs a "reading" version) |
 | 5 | Liquidity | untaken highs/lows nearby, equal highs/lows, recent sweeps | partly (swing levels, narrative test) |

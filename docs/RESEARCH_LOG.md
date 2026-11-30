@@ -110,6 +110,13 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 
+**AI plan (2026-11-30):** layered "readings" of the chart -> calibrated up/down model; see
+docs/AI_PLAN.md. Layer 2 (market regime: trend / range) built: first try (efficiency over the
+last legs) missed clear trends because daily candle legs are tiny and pull back a lot; reading
+STRUCTURE on major swings (pullbacks < 1.5 ATR merged, Dow: HH+HL = up, LH+LL = down, else range,
+a close beyond the last major low/high ends a trend) matches the eye (GLD 2025-26). Causal (cut-off
+test). Awaiting the user's by-eye check.
+
 ---
 
 ## Key findings (the lessons)

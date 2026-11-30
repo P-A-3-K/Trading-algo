@@ -100,6 +100,12 @@ def paths_payload(paths: list) -> list:
              "points": [{"t": tkey(t), "p": round(float(v), 6)} for t, v in p["points"]]} for p in paths or []]
 
 
+def boxes_payload(boxes: list) -> list:
+    """Rectangles (Strategy.box) for the page."""
+    return [{"t0": tkey(b["start"]), "t1": tkey(b["end"]), "top": round(b["top"], 6), "bottom": round(b["bottom"], 6),
+             "color": b["color"], "label": b["label"]} for b in boxes or []]
+
+
 def trades_payload(fills: pd.DataFrame) -> list:
     """Fills (quantlab.backtest.trades) in the format the page draws as arrows."""
     if fills is None:
@@ -277,7 +283,7 @@ def build_payload(ticker: str, strategy=None, adjusted: bool = True,
         df = pd.read_csv(dl.download(ticker), parse_dates=["Date"], index_col="Date")
     bpd = bars_per_day(df.index)
     plots, fills, equity, stats, luck, label = [], None, None, None, None, ""
-    marks, lines, paths = [], [], []
+    marks, lines, paths, boxes = [], [], [], []
     periods, split = None, None
     if strategy is not None:
         from .backtest import fills_of, run_backtest, simulate
@@ -286,7 +292,7 @@ def build_payload(ticker: str, strategy=None, adjusted: bool = True,
             bars = dl.load_bars(ticker)
         out = strategy.run(bars)
         plots, fills = out.plots, fills_of(bars, out)
-        marks, lines, paths = out.marks, out.level_lines, out.paths
+        marks, lines, paths, boxes = out.marks, out.level_lines, out.paths, out.boxes
         from .costs import CostModel
         costs = costs or CostModel()
         prepared = costs.prepare(bars)
@@ -327,6 +333,7 @@ def build_payload(ticker: str, strategy=None, adjusted: bool = True,
             "is_index": ticker.startswith("^"), "source": source, "history": history if intraday else None,
             "bars": candles(df, adjusted), "plots": plots_payload(plots),
             "marks": marks_payload(marks), "levels": lines_payload(lines), "paths": paths_payload(paths),
+            "boxes": boxes_payload(boxes),
             "trades": trades_payload(fills), "equity": equity, "stats": stats, "luck": luck,
             "split": split, "periods": periods}
 
