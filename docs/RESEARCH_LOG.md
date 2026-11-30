@@ -18,6 +18,9 @@ cost per trade. The unknown that decides it is **real slippage** of stop orders.
 
 **Next step (updated 2026-11-30):** demo robots on the 60-minute ORB plan (2x challenge sizing);
 measure real costs with the fill report; buy the FTMO 2-Step 100K only if costs hold.
+**Server (2026-11-30):** chose a general Windows VPS over MetaQuotes' MT5 VPS (that one is tied to
+one account; FTMO account numbers will change several times; and it can't run Python). Ordered
+Contabo Cloud VPS 4 (4 vCPU, 8 GB, 100 GB, Windows) - setup steps in docs/SERVER_SETUP_BRIEF.md.
 **Earlier next step (kept for history):**
 1. ~~Build a fill report~~ done: `python -m quantlab.fills` (asked vs got price for every robot
    fill, slippage in bp, cost per round trip vs the backtest's assumption).
