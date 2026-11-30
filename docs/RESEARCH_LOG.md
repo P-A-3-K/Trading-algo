@@ -21,6 +21,15 @@ measure real costs with the fill report; buy the FTMO 2-Step 100K only if costs 
 **Server (2026-11-30):** chose a general Windows VPS over MetaQuotes' MT5 VPS (that one is tied to
 one account; FTMO account numbers will change several times; and it can't run Python). Ordered
 Contabo Cloud VPS 4 (4 vCPU, 8 GB, 100 GB, Windows) - setup steps in docs/SERVER_SETUP_BRIEF.md.
+**Server running (2026-11-30):** Windows Server 2022, updated, time zone Ljubljana, active hours
+06:00-23:59; FTMO MT5 logged in to the trial (FTMO-Demo; the generic MT5 defaulted to
+MetaQuotes-Demo: "Invalid account" -> search "FTMO" in File > Open an Account first); repo +
+.venv + `quantlab.mql5 install` (Compiled OK); 3 charts with QuantLabORB (opening range 60, take
+profit 0, weights 0.335/0.256/0.408, Multiplier 2, Cushion 1, start balance 80000); MT5 in the
+Startup folder + Sysinternals Autologon; restart test passed (MT5 and robots came back). Home PC:
+Algo Trading OFF. Lessons: RDP user must be `.\Administrator` (not `<PC name>\Administrator`);
+after a big update restart RDP gives 0x204 for 10-20 min; close RDP with X, never "Sign out".
+First trading day on the server: 2026-12-01.
 **Earlier next step (kept for history):**
 1. ~~Build a fill report~~ done: `python -m quantlab.fills` (asked vs got price for every robot
    fill, slippage in bp, cost per round trip vs the backtest's assumption).
