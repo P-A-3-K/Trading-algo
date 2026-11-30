@@ -1,6 +1,7 @@
 # QuantLab: notes for Claude
 
-Read **`docs/RESEARCH_LOG.md`** at the start of a session: it is the project's memory (what was
+Read **`docs/RESEARCH_LOG.md`** at the start of a session (and **`docs/AI_PLAN.md`** for the
+layered AI project): it is the project's memory (what was
 tested, the numbers, what failed and why, decisions, the open next step). Add to it whenever
 something meaningful is learned or decided, in the same session, and commit it.
 
