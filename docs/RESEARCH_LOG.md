@@ -107,6 +107,10 @@ the way a trader's eye does, and learn when a pullback continues. Plan:
    **New main candidate: ORB 60m on GER40 + US100 + gold (Session US).** Next: set the demo
    robots' Opening range to 60; measure the 3-market portfolio
    (`intraday_edges EWG QQQ GLD --only "ORB 60m"`); then prop check + challenge plan.
+   **3-market portfolio (EWG+QQQ+GLD, ORB 60m, equal risk, 10% vol in A):** Sharpe full costs
+   0.69 (A) / **0.85 (B)**, low costs 1.21 / 1.37, no costs 1.63 / 1.80; return/yr 6.6% / 8.9%;
+   worst DD -14.3% / -10.1%; 3/3 markets positive in B. Best and steadiest result so far
+   (stronger in 2025+ than before). Next: prop check + challenge plan on it (Portfolio page).
 3. Base rates 2017-24 vs 2025+ before any AI; then logistic regression / gradient boosting
    trained on 2017-24, judged on 2025+.
 
