@@ -173,6 +173,11 @@ calibration meaningless (said 57% -> 46.5%); trading test negative at every thre
 not predict up/down-first over 1/4 of a daily range on liquid ETFs (consistent with every
 structure test). Rejected.** Possible last AI experiment: meta-labelling ORB (predict which ORB
 trades work from the readings at entry) - modest expectations.
+ORB meta-labelling test built 2026-12-01: `python -m quantlab.orb_meta [--cost 1 --range 60]`. ORB
+60m trades on 11 ETFs + the AI dataset's 10:30 readings (known before the orders), directional
+readings x side ("with the breakout"), ORB facts (range width/volume vs normal); logistic +
+boosting trained on 2017-24 trades, keep best 80/60/40% (cut-offs from A), edge per trade A vs B,
+all markets and EWG+QQQ+GLD. Results: TBD.
 
 ---
 
@@ -299,6 +304,7 @@ sizing and the 15:58 flatten all verified in the journal.
 - ORB in-play test: `.venv\Scripts\python -m quantlab.orb_inplay [--cost 1]`
 - AI dataset: `.venv\Scripts\python -m quantlab.ai_dataset build` then `... scan`
 - AI model: `.venv\Scripts\python -m quantlab.ai_model [--cost 1.5]` (needs scikit-learn)
+- ORB meta-labelling: `.venv\Scripts\python -m quantlab.orb_meta` (needs the AI datasets)
 - Narrative test (sweep + fast flip): `.venv\Scripts\python -m quantlab.narrative [--ltf 15m --htf 4h]`
 - Leg events (50% retracement outcomes): `.venv\Scripts\python -m quantlab.leg_events [--leg 1h --context 1d]`
 - Fill report (real slippage of the robot's trades): `.venv\Scripts\python -m quantlab.fills [--days 30]`
