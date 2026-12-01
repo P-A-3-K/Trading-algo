@@ -177,8 +177,12 @@ def main(argv=None):
     tickers = [a for a in args if not a.startswith("--")] or AD.ETFS
     try:
         import sklearn  # noqa: F401
-    except ImportError:
-        print("  Needs scikit-learn:  .venv\\Scripts\\python -m pip install scikit-learn")
+        from sklearn.ensemble import HistGradientBoostingClassifier  # noqa: F401  (loads its compiled parts)
+    except ImportError as e:
+        print("  scikit-learn can't be loaded: " + str(e).splitlines()[0][:200])
+        print("  Install it with:  .venv\\Scripts\\python -m pip install scikit-learn")
+        print("  If it IS installed and Windows blocks one of its files (Smart App Control / Application")
+        print("  Control policy), run the model on the trading server instead (copy data\\ai there).")
         return
     parts = [pd.read_pickle(AD.path(t)) for t in tickers if AD.path(t).exists()]
     if not parts:
