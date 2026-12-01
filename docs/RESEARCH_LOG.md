@@ -156,7 +156,15 @@ Layer 4 (fair value gaps as a reading) built 2026-11-30: gaps >= 0.25 ATR from f
 nearest open bullish/bearish gap readings, fill %, inside/nearby/new; green/red boxes, optional
 higher-timeframe gaps. QQQ 5m (3 months): ~1,640 gaps, 98% eventually filled.
 AI dataset builder + single-reading scan built 2026-11-30 (`quantlab.ai_dataset build|scan`);
-results TBD (needs the user's Alpaca history).
+**Scan result (2026-12-01, 11 ETFs, 679k moments; up 35% / down 35% / timeout 30%):** baseline
+up-first 50.3% (A) / 48.8% (B). Strongest consistent readings (lowest vs highest fifth, A | B):
+position vs yesterday's value area +1.9 | +4.6 (+/-0.5 | 1.0); distance to yesterday's POC +1.8 |
++4.0; daily structure +1.5 | +1.5; distance to today's developing POC +2.2 | +1.2; 5m bullish gap
+fill -1.9 | -1.3. Move since open +4.0 | +0.8 and last hour +2.6 | +0.4 faded in 2025+. Regime,
+legs, FVG mostly flat. Reading: one factor dominates - momentum relative to where volume traded
+(above yesterday's value -> up more often), stronger in 2025+. Small (~51-52% at extremes, ~+0.03 R
+alone). Same-day moments overlap, so true +/- ~2x wider. Next: model (logistic + gradient
+boosting, train A, judge B, calibration, trading test with costs).
 
 ---
 
