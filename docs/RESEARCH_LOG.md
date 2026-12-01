@@ -165,6 +165,14 @@ legs, FVG mostly flat. Reading: one factor dominates - momentum relative to wher
 (above yesterday's value -> up more often), stronger in 2025+. Small (~51-52% at extremes, ~+0.03 R
 alone). Same-day moments overlap, so true +/- ~2x wider. Next: model (logistic + gradient
 boosting, train A, judge B, calibration, trading test with costs).
+**Model result (2026-12-01, 616k moments, 54 readings): NO edge.** B (unseen): logistic accuracy
+50.1% / boosting 50.0% vs naive 51.2%; log loss 0.694 / 0.6956 vs naive 0.6933 (worse than guessing);
+calibration meaningless (said 57% -> 46.5%); trading test negative at every threshold (-0.05 to
+-0.11 R after 1.5 bp). Boosting on its training years looked great (60% threshold: 63% wins,
++0.22 R, Sharpe 5.3) and collapsed on B: textbook overfitting. **Verdict: layers 1-4 readings do
+not predict up/down-first over 1/4 of a daily range on liquid ETFs (consistent with every
+structure test). Rejected.** Possible last AI experiment: meta-labelling ORB (predict which ORB
+trades work from the readings at entry) - modest expectations.
 
 ---
 

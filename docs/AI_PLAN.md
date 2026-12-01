@@ -56,6 +56,9 @@ report on A and B: accuracy vs naive, log loss, calibration table, trading test 
 thresholds 52-60%, one trade per market per day, unclear = -1 R, costs in R), logistic weights.
 Saved to data/ai/model_report.txt.
 
+**Result 2026-12-01: no edge on unseen years (worse than naive; boosting overfit). See RESEARCH_LOG.**
+Next idea if continued: meta-labelling the ORB trades instead of free prediction.
+
 ## The model (plan)
 
 1. Each layer alone first: does it carry any information (2017-24 vs 2025+)?
