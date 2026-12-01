@@ -3,7 +3,7 @@
     python -m quantlab.ai_model                     # all built datasets (data/ai/*.pkl.gz)
     python -m quantlab.ai_model SPY QQQ GLD --cost 1.5 --all-moments
 
-Needs scikit-learn (.venv\\Scripts\\pip install scikit-learn) and the datasets from
+Needs scikit-learn (.venv\\Scripts\\python -m pip install scikit-learn) and the datasets from
 python -m quantlab.ai_dataset build.
 
   * Trained on A = 2017-2024 only (moments with a clear "up" or "down" outcome).
@@ -178,7 +178,7 @@ def main(argv=None):
     try:
         import sklearn  # noqa: F401
     except ImportError:
-        print("  Needs scikit-learn:  .venv\\Scripts\\pip install scikit-learn")
+        print("  Needs scikit-learn:  .venv\\Scripts\\python -m pip install scikit-learn")
         return
     parts = [pd.read_pickle(AD.path(t)) for t in tickers if AD.path(t).exists()]
     if not parts:
