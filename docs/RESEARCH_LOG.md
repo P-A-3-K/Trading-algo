@@ -220,6 +220,11 @@ no rule. **Adopted 2026-12-01 (user's OK):** robot input SkipFOMC = true (US ses
 2016-2027 compiled into QuantLabCalendar.mqh as QL_FOMC from events/fomc.csv; warns when the list
 runs out -> `python -m quantlab.mql5 calendar` + reinstall). QuantLab ORB strategy: "Skip FOMC days"
 setting (default off, for comparisons) and "FOMC" marks on the chart.
+Portfolio effect (intraday_edges, full costs, A | B): EWG+QQQ+GLD Sharpe 0.69 -> 0.76 | 0.86 -> 0.89,
+return/yr (10% vol in A) 6.6 -> 7.4% | 8.9 -> 9.4%, worst DD -14.3 -> -13.9% | -10.1 -> -9.4%.
+All 11 markets: Sharpe 0.41 -> 0.52 | 0.11 -> 0.33, markets positive in B 5 -> 8. Gains come from
+the stock indices (QQQ 0.35 -> 0.48, EWG 0.77 -> 0.88); gold slightly worse (0.27 -> 0.18 | 0.54 ->
+0.51, noise) - kept one rule for all (no per-market tuning).
 Environment: www.bls.gov and www.federalreserve.gov added to the cloud environment's allowed hosts.
 
 ---
