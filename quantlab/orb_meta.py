@@ -36,7 +36,6 @@ NEUTRAL = ["rel_volume", "vol_level", "vp_density", "reg1d_efficiency", "reg1h_e
 
 def trades_with_context(bars: pd.DataFrame, data: pd.DataFrame, range_minutes: int = 60) -> pd.DataFrame:
     """ORB trades of one market joined with that day's 10:30 readings, side-adjusted."""
-    from .orb_inplay import day_features
     from . import strategies
     out = strategies.get("OpeningRangeBreakout")(range_minutes=range_minutes, rr=0.0).run(bars)
     rows = [{"time": t.entry_date, "side": t.side, "gross_bp": t.side * (t.exit_price / t.entry_price - 1) * 1e4}
@@ -45,6 +44,14 @@ def trades_with_context(bars: pd.DataFrame, data: pd.DataFrame, range_minutes: i
     if T.empty:
         return T
     T["day"] = pd.to_datetime(pd.DatetimeIndex(T["time"]).tz_convert("America/New_York").date)
+    return add_context(T, bars, data, range_minutes)
+
+
+def add_context(T: pd.DataFrame, bars: pd.DataFrame, data: pd.DataFrame, range_minutes: int = 60) -> pd.DataFrame:
+    """Add the model's inputs to rows with a 'day' (date) and a 'side' (+1 long / -1 short): that day's
+    readings at the end of the opening range, directional ones multiplied by the side."""
+    from .orb_inplay import day_features
+    T = T.copy()
     f = day_features(bars, range_minutes)[["or_range", "rel_volume", "rel_range"]]
     f.columns = ["orb_range", "orb_rel_volume", "orb_rel_range"]
     T = T.join(f, on="day")

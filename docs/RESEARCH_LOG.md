@@ -199,6 +199,11 @@ short-term trend against it, nearby gaps, overnight gap).
 B has been looked at many times now -> the real test is forward: SHADOW MODE (server computes the
 10:30 take/skip verdict from ETF data each day and only logs it; compare kept vs skipped trades on
 real FTMO fills after 1-2 months). Challenge still starts with plain ORB once costs are confirmed.
+Shadow mode built 2026-12-01 (`quantlab/orb_shadow.py`): `train` (boosting, strict variant, all ETF
+history, best-80% cut-off -> data/ai/orb_filter.pkl), `today` (after 10:50 NY: verdict per market
+and side from QQQ/EWG/GLD, appended once per day to data/live/orb_shadow.csv; scheduled on the
+server via orb_shadow_today.bat at 16:55 CET), `report` (verdicts vs the robots' real MT5 trades:
+take vs skip). Robots unchanged.
 
 ---
 
@@ -326,6 +331,7 @@ sizing and the 15:58 flatten all verified in the journal.
 - AI dataset: `.venv\Scripts\python -m quantlab.ai_dataset build` then `... scan`
 - AI model: `.venv\Scripts\python -m quantlab.ai_model [--cost 1.5]` (needs scikit-learn)
 - ORB meta-labelling: `.venv\Scripts\python -m quantlab.orb_meta` (needs the AI datasets)
+- ORB filter shadow mode: `python -m quantlab.orb_shadow train|today|report` (server; daily task)
 - Narrative test (sweep + fast flip): `.venv\Scripts\python -m quantlab.narrative [--ltf 15m --htf 4h]`
 - Leg events (50% retracement outcomes): `.venv\Scripts\python -m quantlab.leg_events [--leg 1h --context 1d]`
 - Fill report (real slippage of the robot's trades): `.venv\Scripts\python -m quantlab.fills [--days 30]`
