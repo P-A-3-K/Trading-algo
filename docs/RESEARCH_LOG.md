@@ -204,6 +204,13 @@ history, best-80% cut-off -> data/ai/orb_filter.pkl), `today` (after 10:50 NY: v
 and side from QQQ/EWG/GLD, appended once per day to data/live/orb_shadow.csv; scheduled on the
 server via orb_shadow_today.bat at 16:55 CET), `report` (verdicts vs the robots' real MT5 trades:
 take vs skip). Robots unchanged.
+**Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
+2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
+(CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
+browser and imports them (`python -m quantlab.events import-bls cpi.htm empsit.htm`; release dates
+come from the archive file names). Test: `python -m quantlab.orb_events` (ORB 60m edge per trade on
+FOMC / day after / CPI / NFP / normal days, A vs B, all markets and EWG+QQQ+GLD). Results: TBD.
+Environment: www.bls.gov and www.federalreserve.gov added to the cloud environment's allowed hosts.
 
 ---
 
@@ -331,6 +338,7 @@ sizing and the 15:58 flatten all verified in the journal.
 - AI dataset: `.venv\Scripts\python -m quantlab.ai_dataset build` then `... scan`
 - AI model: `.venv\Scripts\python -m quantlab.ai_model [--cost 1.5]` (needs scikit-learn)
 - ORB meta-labelling: `.venv\Scripts\python -m quantlab.orb_meta` (needs the AI datasets)
+- Event calendars: `python -m quantlab.events [import-bls cpi.htm empsit.htm]`; ORB on event days: `python -m quantlab.orb_events`
 - ORB filter shadow mode: `python -m quantlab.orb_shadow train|today|report` (server; daily task)
 - Narrative test (sweep + fast flip): `.venv\Scripts\python -m quantlab.narrative [--ltf 15m --htf 4h]`
 - Leg events (50% retracement outcomes): `.venv\Scripts\python -m quantlab.leg_events [--leg 1h --context 1d]`
