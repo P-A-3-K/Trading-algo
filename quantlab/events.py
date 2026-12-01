@@ -68,6 +68,13 @@ def main(argv=None):
         if len(args) < 2:
             print(__doc__)
             return
+        missing = [f for f in args[1:] if not Path(f).exists()]
+        if missing:
+            print("  File(s) not found: " + ", ".join(missing))
+            print("  Browsers usually save to your Downloads folder under the page's title. List them with:")
+            print("    Get-ChildItem $HOME\\Downloads -Filter *.htm* | Sort-Object LastWriteTime -Descending")
+            print('  and pass the full paths in quotes, e.g. "$HOME\\Downloads\\Consumer Price Index.htm"')
+            return
         counts = import_bls(args[1:])
         if not counts:
             print("  No BLS release dates found in those files. Save the archive pages (see the help).")
