@@ -177,7 +177,17 @@ ORB meta-labelling test built 2026-12-01: `python -m quantlab.orb_meta [--cost 1
 60m trades on 11 ETFs + the AI dataset's 10:30 readings (known before the orders), directional
 readings x side ("with the breakout"), ORB facts (range width/volume vs normal); logistic +
 boosting trained on 2017-24 trades, keep best 80/60/40% (cut-offs from A), edge per trade A vs B,
-all markets and EWG+QQQ+GLD. Results: TBD.
+all markets and EWG+QQQ+GLD.
+**Result (2026-12-01):** first out-of-sample skill from the AI layers. All 11 markets, B (2025+,
+~4.9k trades): AUC 0.540 (both models); edge per trade rises monotonically with selectivity in A
+AND B: logistic 2.69 -> 3.07 (best 80%) -> 3.59 (60%) -> 4.15 bp (40%); boosting 2.69 -> 3.70 ->
+4.26 -> 5.40 bp; boosting best 80% net bp/yr 4,345 -> 5,663. Our 3 markets (B ~600 trades) noisy:
+boosting 80% 4.25 -> 5.72 bp; logistic 40% collapses (1.43). Top readings: side (+, long bias =
+drift), vp_density (-, breakouts from thin areas better), orb_rel_range (+, wide ranges), orb
+volume (+), daily structure with the breakout (+), 15m/1h trend with the breakout (-).
+Caveats: part is long bias; key readings need real volume (CFDs have tick volume only ->
+live use would need ETF data on the server sending take/skip to the EA). Next: robustness runs
+--no-side and --no-volume; challenge starts with plain ORB once costs are confirmed.
 
 ---
 
