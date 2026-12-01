@@ -77,16 +77,14 @@ def train(tickers=None, loader=None, data_loader=None, progress=print) -> dict:
               "trained_until": str(pd.DatetimeIndex(T["day"]).max().date()), "trades": len(T),
               "range_minutes": RANGE_MINUTES, "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     model_path().parent.mkdir(parents=True, exist_ok=True)
-    with open(model_path(), "wb") as f:
-        pickle.dump(bundle, f)
+    model_path().write_bytes(pickle.dumps(bundle))
     return bundle
 
 
 def load_model() -> dict:
     if not model_path().exists():
         raise FileNotFoundError(f"No filter yet: run  python -m quantlab.orb_shadow train  ({model_path()})")
-    with open(model_path(), "rb") as f:
-        return pickle.load(f)
+    return pickle.loads(model_path().read_bytes())
 
 
 def verdicts(bundle: dict, etf_bars: pd.DataFrame, day: pd.Timestamp) -> list:
