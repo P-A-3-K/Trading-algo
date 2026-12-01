@@ -188,6 +188,17 @@ volume (+), daily structure with the breakout (+), 15m/1h trend with the breakou
 Caveats: part is long bias; key readings need real volume (CFDs have tick volume only ->
 live use would need ETF data on the server sending take/skip to the EA). Next: robustness runs
 --no-side and --no-volume; challenge starts with plain ORB once costs are confirmed.
+**Robustness (2026-12-01), all 11 markets, B, boosting, edge per trade all -> 80% -> 60% -> 40%:**
+full 2.69 -> 3.70 -> 4.26 -> 5.40 (AUC .540); no side 2.69 -> 3.43 -> 4.43 -> 5.73 (.537); no volume
+2.69 -> 3.56 -> 4.13 -> 5.63 (.540); **no side + no volume 2.69 -> 3.71 -> 3.84 -> 4.83 (.533),
+net bp/yr 4,345 -> 5,621 at 80%**. Logistic loses most of its gain without side (skill is in
+combinations). Our 3 markets, strict boosting: 4.25 -> 5.08 -> 5.40 -> 5.91 bp (noisy, ~600 trades).
+Remaining readings are price-only (range width vs normal, daily/hourly structure with the breakout,
+short-term trend against it, nearby gaps, overnight gap).
+**Choice FIXED (to stop looking at B again): boosting, no side, no volume, keep best 80%.**
+B has been looked at many times now -> the real test is forward: SHADOW MODE (server computes the
+10:30 take/skip verdict from ETF data each day and only logs it; compare kept vs skipped trades on
+real FTMO fills after 1-2 months). Challenge still starts with plain ORB once costs are confirmed.
 
 ---
 
