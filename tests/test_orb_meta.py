@@ -46,3 +46,11 @@ def test_filter_finds_a_planted_effect():
     assert tab.loc[("B", "best 40%"), "edge bp"] > tab.loc[("B", "all trades"), "edge bp"] + 3
     assert res["logistic"]["auc_B"] > 0.53 and res["logistic"]["weights"].index[0] == "with_x"
     assert "OUR" in OM.show(res, "OUR test")
+
+
+def test_variants_drop_side_and_volume_readings():
+    T = pd.DataFrame(columns=["time", "day", "gross_bp", "ticker", "side", "with_since_open", "with_vp_prev_pos",
+                              "vp_density", "orb_rel_volume", "rel_volume", "orb_rel_range", "p_logistic"])
+    assert "side" in OM.inputs(T) and "p_logistic" not in OM.inputs(T)
+    assert "side" not in OM.inputs(T, ("side",))
+    assert OM.inputs(T, ("side", "volume")) == ["with_since_open", "orb_rel_range"]

@@ -2,6 +2,7 @@
 
     python -m quantlab.orb_meta                 # 11 ETFs (needs data/ai/*.pkl.gz and Alpaca 5m data)
     python -m quantlab.orb_meta --cost 1.0 --range 60
+    python -m quantlab.orb_meta --no-side --no-volume   # robustness: no long bias / CFD-compatible readings
 
 The trades: our ORB (60-minute range, no target, US session) on each ETF. For every trade, the
 readings of the AI dataset at the 10:30 decision moment of that day (known BEFORE the breakout
@@ -72,11 +73,22 @@ def trades_with_context(bars: pd.DataFrame, data: pd.DataFrame, range_minutes: i
     return T
 
 
-def inputs(T: pd.DataFrame) -> list:
-    return [c for c in T.columns if c not in ("time", "day", "gross_bp", "ticker", "period", "y")]
+VOLUME_READINGS = ("vp_", "with_vp_", "orb_rel_volume", "rel_volume")   # need real volume (not on CFDs)
 
 
-def evaluate(T: pd.DataFrame, cost_bp: float = 1.0, markets=None) -> dict:
+def inputs(T: pd.DataFrame, drop: tuple = ()) -> list:
+    """The model's inputs. drop: "side" (no long/short preference) and/or "volume" (only readings
+    that FTMO's CFD data could also give: no volume profile, no volume ratios)."""
+    cols = [c for c in T.columns if c not in ("time", "day", "gross_bp", "ticker", "period", "y")
+            and not c.startswith("p_")]
+    if "side" in drop:
+        cols = [c for c in cols if c != "side"]
+    if "volume" in drop:
+        cols = [c for c in cols if not c.startswith(VOLUME_READINGS)]
+    return cols
+
+
+def evaluate(T: pd.DataFrame, cost_bp: float = 1.0, markets=None, drop: tuple = ()) -> dict:
     """Train on A, rank B; per model: keep-fraction table for A and B, plus B's ranking quality."""
     from sklearn.ensemble import HistGradientBoostingClassifier
     from sklearn.impute import SimpleImputer
@@ -89,7 +101,7 @@ def evaluate(T: pd.DataFrame, cost_bp: float = 1.0, markets=None) -> dict:
     T["period"] = np.where(d >= B_START, "B", np.where(d >= A_START, "A", "-"))
     T = T[T.period != "-"].reset_index(drop=True)
     T["y"] = (T.gross_bp > cost_bp).astype(float)
-    cols = inputs(T)
+    cols = inputs(T, drop)
     A = T[T.period == "A"]
     X = lambda df: df[cols].apply(pd.to_numeric, errors="coerce").to_numpy(float)
     models = {
@@ -152,6 +164,7 @@ def main(argv=None):
         i = args.index("--cost"); cost = float(args[i + 1]); args = args[:i] + args[i + 2:]
     if "--range" in args:
         i = args.index("--range"); rng = int(args[i + 1]); args = args[:i] + args[i + 2:]
+    drop = tuple(x for x, flag in (("side", "--no-side"), ("volume", "--no-volume")) if flag in args)
     tickers = [a for a in args if not a.startswith("--")] or AD.ETFS
     try:
         from sklearn.ensemble import HistGradientBoostingClassifier  # noqa: F401
@@ -177,11 +190,15 @@ def main(argv=None):
     T = pd.concat(parts, ignore_index=True)
     head = (f"ORB {rng}-minute range. Edge = average result per trade in bp of the position, before costs; "
             f"net = after {cost} bp. Cut-offs for 'best x%' set from 2017-24 predictions.")
-    text = show(evaluate(T, cost), f"{head}\n\nALL {len(parts)} MARKETS")
-    text += "\n\n" + show(evaluate(T, cost, PORTFOLIO), "OUR 3 MARKETS (EWG, QQQ, GLD)")
+    if drop:
+        head += "\nVARIANT: without " + " and ".join(
+            {"side": "the long/short preference ('side')", "volume": "volume-based readings (CFD-compatible)"}[d]
+            for d in drop)
+    text = show(evaluate(T, cost, drop=drop), f"{head}\n\nALL {len(parts)} MARKETS")
+    text += "\n\n" + show(evaluate(T, cost, PORTFOLIO, drop), "OUR 3 MARKETS (EWG, QQQ, GLD)")
     print()
     print(text)
-    p = dl.DATA_DIR / "ai" / "orb_meta_report.txt"
+    p = dl.DATA_DIR / "ai" / ("orb_meta_report" + "".join(f"_no_{d}" for d in drop) + ".txt")
     p.write_text(text, encoding="utf-8")
     print(f"\n  Saved in {p}")
 
