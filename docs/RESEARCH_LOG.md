@@ -203,7 +203,8 @@ Shadow mode built 2026-12-01 (`quantlab/orb_shadow.py`): `train` (boosting, stri
 history, best-80% cut-off -> data/ai/orb_filter.pkl), `today` (after 10:50 NY: verdict per market
 and side from QQQ/EWG/GLD, appended once per day to data/live/orb_shadow.csv; scheduled on the
 server via orb_shadow_today.bat at 16:55 CET), `report` (verdicts vs the robots' real MT5 trades:
-take vs skip). Robots unchanged.
+take vs skip). Robots unchanged. Set up on the server 2026-12-01 (trained, daily task created);
+first report after ~60 robot trades.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
