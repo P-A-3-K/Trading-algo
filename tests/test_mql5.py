@@ -9,7 +9,8 @@ def test_calendar_has_known_holidays_and_early_closes():
     text = Q.calendar_mqh(2026, 2026)
     arrays = {m.group(1): [int(x) for x in m.group(2).split(",")]
               for m in re.finditer(r"int (QL_\w+)\[\] = \{([^}]*)\};", text)}
-    assert set(arrays) == {f"QL_{k}_{s}" for k in Q.EXCHANGES for s in ("CLOSED", "EARLY", "EARLY_MIN")}
+    assert set(arrays) == {f"QL_{k}_{s}" for k in Q.EXCHANGES for s in ("CLOSED", "EARLY", "EARLY_MIN")} | {"QL_FOMC"}
+    assert 20260128 in arrays["QL_FOMC"] and 20221214 in arrays["QL_FOMC"]        # official FOMC days
     assert 20261126 in arrays["QL_US_CLOSED"]                    # Thanksgiving
     assert 20261225 in arrays["QL_EU_CLOSED"]                    # Christmas (Xetra)
     i = arrays["QL_US_EARLY"].index(20261127)                    # day after Thanksgiving: 13:00 close
@@ -46,3 +47,9 @@ def test_install_copies_and_compiles(tmp_path, monkeypatch, capsys):
     assert ran and ran[0][1].startswith("/compile:")
     out = capsys.readouterr().out
     assert "0 errors" in out and "Compiled OK" in out
+
+
+def test_ea_skips_fomc_days_in_the_us_session():
+    ea = (Q.SRC / "QuantLabORB.mq5").read_text(encoding="utf-8")
+    assert "input bool       SkipFOMC           = true;" in ea
+    assert "if(SkipFOMC && g_zone == 0)" in ea and "InList(QL_FOMC, day)" in ea

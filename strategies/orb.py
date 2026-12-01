@@ -26,6 +26,16 @@ SESSIONS = {
 }
 
 
+def fomc_days() -> set:
+    """Scheduled FOMC decision days (dates) from the repo's events/fomc.csv."""
+    try:
+        from quantlab.events import load
+        ev = load()
+        return {d.date() for d in ev.loc[ev.event == "FOMC", "date"]}
+    except Exception:
+        return set()
+
+
 class OpeningRangeBreakout(Strategy):
     name = "Opening range breakout"
     description = ("Intraday: trade the first break of the opening range's high or low, stop at the "
@@ -44,6 +54,9 @@ class OpeningRangeBreakout(Strategy):
                              help="Yes: short a break below the range low. No: long breaks only."),
         "risk_pct": Param(1.0, 0.1, 10.0, "Risk per trade (% of account)", step=0.1,
                           help="Size so the stop loses about this % of the account (max 100% invested)."),
+        "skip_fomc": Param(False, label="Skip FOMC days",
+                           help="Yes: no trade on scheduled FOMC decision days (US session only: the 14:00 New York "
+                                "decision lands inside the trade). FOMC days are marked on the chart either way."),
     }
     guide = """
 ## In short
@@ -74,6 +87,7 @@ move. This strategy trades that **first break**, with a stop on the other side, 
 ## Watch out
 - Yahoo keeps only 60 days of 5m candles: connect Alpaca (Data page) for years of history.
 - Lines on the chart: the opening range (high/low), and the trade's stop and target.
+- **Skip FOMC days**: our tests showed ORB loses on Fed decision days (the 14:00 decision whips price inside the trade). FOMC days are marked "FOMC" on the chart.
 """
 
     def compute(self, bars):
@@ -97,9 +111,15 @@ move. This strategy trades that **first break**, with a stop on the other side, 
         if not len(reg_idx):
             self._lines(bars, rng_hi, rng_lo, stop_line, tgt_line)
             return None
+        # FOMC decision days (New York dates; the decision is inside the US session only)
+        fomc = fomc_days() if self.session == "US" else set()
         # Walk day by day through regular-hours bars only
         bounds = np.flatnonzero(np.diff(day[reg_idx])) + 1
         for chunk in np.split(reg_idx, bounds):
+            if fomc and local[chunk[0]].date() in fomc:
+                self.mark(idx[chunk[0]], h[chunk[0]], "high", 3, "FOMC" + (" (skipped)" if self.skip_fomc else ""))
+                if self.skip_fomc:
+                    continue
             r_bars = [i for i in chunk if in_range[i]]
             if not r_bars or minutes[r_bars[-1]] + step != OPEN + self.range_minutes:
                 continue                                 # range incomplete (late open, missing bars)

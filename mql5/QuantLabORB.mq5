@@ -44,6 +44,7 @@ input double     DailyLossGuardPct  = 3.5;     // Pause for the day after this l
 input double     TotalLossGuardPct  = 8.0;     // Stop for good this % below the starting balance
 input int        CloseMinutesBefore = 2;       // Flatten this many minutes before the session close
 input int        LateMinutes        = 5;       // Skip the day if started this long after the range
+input bool       SkipFOMC           = true;    // Skip FOMC decision days (US session; decision at 14:00 NY)
 input bool       AllowReal          = false;   // Allow a REAL-money account
 input long       MagicNumber        = 0;       // Magic number (0 = automatic per session)
 input int        ServerMinusNewYorkHours = 7;  // Broker clock minus New York clock (FTMO: 7)
@@ -62,6 +63,7 @@ int    g_placed = 0;      // pending orders placed today
 bool   g_longDone = false, g_shortDone = false;
 int    g_fails = 0;
 bool   g_warnedCalendar = false;
+bool   g_warnedFomc = false;
 
 //+------------------------------------------------------------------+
 //| Time zones (MQL5 has no time-zone database: DST rules by hand)    |
@@ -454,6 +456,21 @@ void Poll()
      {
       g_warnedCalendar = true;
       Log("the holiday calendar ends in 2030: run  python -m quantlab.mql5 calendar  and reinstall");
+     }
+   if(SkipFOMC && g_zone == 0)                                   // US session holds through 14:00 NY
+     {
+      int lastFomc = ArraySize(QL_FOMC) ? QL_FOMC[ArraySize(QL_FOMC) - 1] : 0;
+      if(day > lastFomc && !g_warnedFomc)
+        {
+         g_warnedFomc = true;
+         Log("the FOMC calendar ends before today: run  python -m quantlab.mql5 calendar  and reinstall");
+        }
+      if(InList(QL_FOMC, day))
+        {
+         if(g_phase != 3) { Log("FOMC decision day: no trade (SkipFOMC)"); g_phase = 3; SaveState(); }
+         Status("FOMC day: skipped");
+         return;
+        }
      }
    if(IsClosed(day))
      {

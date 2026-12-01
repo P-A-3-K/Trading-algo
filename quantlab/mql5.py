@@ -43,7 +43,17 @@ def calendar_mqh(first: int = 2024, last: int = 2030) -> str:
         lines += [f"int QL_{key}_CLOSED[] = {{{fmt(closed)}}};",
                   f"int QL_{key}_EARLY[] = {{{fmt(early)}}};",
                   f"int QL_{key}_EARLY_MIN[] = {{{fmt(early_min)}}};", ""]
+    lines += fomc_lines()
     return "\n".join(lines)
+
+
+def fomc_lines() -> list:
+    """Scheduled FOMC decision days (New York dates, yyyymmdd) from events/fomc.csv."""
+    from .events import load
+    ev = load()
+    days = sorted(int(d.strftime("%Y%m%d")) for d in ev.loc[ev.event == "FOMC", "date"])
+    return ["// Scheduled FOMC decision days (statement 14:00 New York), from events/fomc.csv",
+            f"int QL_FOMC[] = {{{', '.join(str(d) for d in days) or '0'}}};", ""]
 
 
 def write_calendar(path: Path = SRC / "QuantLabCalendar.mqh") -> Path:

@@ -126,3 +126,24 @@ def test_orb_sessions_use_their_own_clock():
     t = strategies.get("OpeningRangeBreakout")(session="Europe").run(berlin).trades
     assert len(t) == 1 and t[0].entry_date.tz_convert("Europe/Berlin").strftime("%H:%M") == "09:30"
     assert strategies.get("OpeningRangeBreakout")(session="US").run(berlin).trades == []   # wrong clock: no full US range
+
+
+def test_orb_skips_and_marks_fomc_days():
+    import numpy as np
+    import pandas as pd
+    from quantlab import strategies
+    days = pd.bdate_range("2024-09-16", "2024-09-20")                      # FOMC decision on 2024-09-18
+    times = pd.timedelta_range("09:30:00", "15:55:00", freq="5min")
+    idx = (pd.DatetimeIndex(np.repeat(days.values, len(times))) + np.tile(times, len(days))).tz_localize(
+        "America/New_York")
+    step = np.tile(np.r_[np.zeros(12), np.linspace(0, 3, len(times) - 12)], len(days))   # breaks up after 10:30
+    c = 100 + step
+    bars = pd.DataFrame({"open": c, "high": c + 0.05, "low": c - 0.05, "close": c, "volume": 1.0}, index=idx)
+    ORB = strategies.get("OpeningRangeBreakout")
+    keep = ORB(range_minutes=60, rr=0).run(bars)
+    skip = ORB(range_minutes=60, rr=0, skip_fomc=True).run(bars)
+    day = lambda trades: {t.entry_date.date() for t in trades}
+    fomc = pd.Timestamp("2024-09-18").date()
+    assert fomc in day(keep.trades) and fomc not in day(skip.trades)
+    assert len(skip.trades) == len(keep.trades) - 1
+    assert any(m.text.startswith("FOMC") for m in keep.marks)

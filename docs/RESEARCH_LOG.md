@@ -216,7 +216,10 @@ edge per trade A | B: normal day +2.97 | +4.05; **FOMC day -6.33 (+/-5.9, 35% wi
 markets FOMC -4.98 | -1.43 (noisy). FOMC was named BEFORE looking (14:00 decision inside the
 trade): consistent in both periods, beyond the +/- range. Skipping FOMC days (~3% of trades) lifts
 edge per trade ~2.62 -> 2.93 (A) and ~2.69 -> 3.23 bp (B). CPI/NFP/day-after: no consistent effect,
-no rule. Proposed: robot setting "Skip FOMC days" (pending the user's OK).
+no rule. **Adopted 2026-12-01 (user's OK):** robot input SkipFOMC = true (US session only; FOMC dates
+2016-2027 compiled into QuantLabCalendar.mqh as QL_FOMC from events/fomc.csv; warns when the list
+runs out -> `python -m quantlab.mql5 calendar` + reinstall). QuantLab ORB strategy: "Skip FOMC days"
+setting (default off, for comparisons) and "FOMC" marks on the chart.
 Environment: www.bls.gov and www.federalreserve.gov added to the cloud environment's allowed hosts.
 
 ---
