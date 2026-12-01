@@ -49,7 +49,14 @@ the previous 14 days; ~55 readings from layers 1-4 + context; every input passes
 `python -m quantlab.ai_dataset scan`: each reading's lowest vs highest fifth (boundaries from
 2017-24), up-first % in A and B, ranked by the weaker period's spread when both agree.
 
-## The model
+## The model (built 2026-12-01: `python -m quantlab.ai_model [--cost 1.5] [--all-moments]`)
+
+Logistic regression + gradient boosting (shallow, big leaves) trained on A's decided moments;
+report on A and B: accuracy vs naive, log loss, calibration table, trading test (confidence
+thresholds 52-60%, one trade per market per day, unclear = -1 R, costs in R), logistic weights.
+Saved to data/ai/model_report.txt.
+
+## The model (plan)
 
 1. Each layer alone first: does it carry any information (2017-24 vs 2025+)?
 2. A transparent model (logistic regression): which readings matter, in which direction.

@@ -290,6 +290,7 @@ sizing and the 15:58 flatten all verified in the journal.
 - A/B test: `.venv\Scripts\python -m quantlab.compare MT5:US100.cash 5m "OpeningRangeBreakout rr=0" --from 2026-01-01`
 - ORB in-play test: `.venv\Scripts\python -m quantlab.orb_inplay [--cost 1]`
 - AI dataset: `.venv\Scripts\python -m quantlab.ai_dataset build` then `... scan`
+- AI model: `.venv\Scripts\python -m quantlab.ai_model [--cost 1.5]` (needs scikit-learn)
 - Narrative test (sweep + fast flip): `.venv\Scripts\python -m quantlab.narrative [--ltf 15m --htf 4h]`
 - Leg events (50% retracement outcomes): `.venv\Scripts\python -m quantlab.leg_events [--leg 1h --context 1d]`
 - Fill report (real slippage of the robot's trades): `.venv\Scripts\python -m quantlab.fills [--days 30]`

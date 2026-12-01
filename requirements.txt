@@ -3,3 +3,4 @@ numpy
 requests
 pandas_market_calendars
 pytest
+scikit-learn
