@@ -209,7 +209,14 @@ take vs skip). Robots unchanged.
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
 browser and imports them (`python -m quantlab.events import-bls cpi.htm empsit.htm`; release dates
 come from the archive file names). Test: `python -m quantlab.orb_events` (ORB 60m edge per trade on
-FOMC / day after / CPI / NFP / normal days, A vs B, all markets and EWG+QQQ+GLD). Results: TBD.
+FOMC / day after / CPI / NFP / normal days, A vs B, all markets and EWG+QQQ+GLD).
+**Result (2026-12-01, BLS pages saved by the user and imported: CPI/NFP 2008-2026):** all markets,
+edge per trade A | B: normal day +2.97 | +4.05; **FOMC day -6.33 (+/-5.9, 35% wins) | -13.43
+(+/-11.0, 33% wins)**; day after FOMC +3.84 | -7.18; CPI +3.95 | -1.20; NFP +0.80 | -0.98. Our 3
+markets FOMC -4.98 | -1.43 (noisy). FOMC was named BEFORE looking (14:00 decision inside the
+trade): consistent in both periods, beyond the +/- range. Skipping FOMC days (~3% of trades) lifts
+edge per trade ~2.62 -> 2.93 (A) and ~2.69 -> 3.23 bp (B). CPI/NFP/day-after: no consistent effect,
+no rule. Proposed: robot setting "Skip FOMC days" (pending the user's OK).
 Environment: www.bls.gov and www.federalreserve.gov added to the cloud environment's allowed hosts.
 
 ---
