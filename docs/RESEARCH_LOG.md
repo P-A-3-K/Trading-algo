@@ -238,6 +238,16 @@ reproduce the old trades exactly (checked). Variants on top of the robot (60m, s
 textbook settings FIXED before results: candle close, with the gap, with the trend, narrow ranges,
 second chance, none after 12:00. Run: `python -m quantlab.intraday_edges --only "robot,entry"`
 (then `EWG QQQ GLD` for our portfolio). Adopt only if better in BOTH A and B on our 3 markets.
+Results, Sharpe A | B, full costs. 11 ETFs: robot 1R 0.58 | 0.49; candle close -0.52 | -0.32;
+with gap 0.47 | 0.28; with trend 0.44 | 0.56; narrow -> 0.41 | -0.81; second chance 0.44 | 0.09;
+none after 12:00 0.56 | 0.41. Our 3 (EWG+QQQ+GLD): robot 0.86 | 1.05 (ret 8.4 | 11.4%, DD -16.7 |
+-8.4%); candle close -0.01 | 0.08; with gap 1.02 | 1.16 (10.2 | 14.2%, DD -13.4 | -8.4%); with
+trend 1.09 | 0.99; narrow 0.34 | -0.22; second chance 0.95 | 0.77; none after 12:00 0.79 | 0.83.
+Candle close loses even before costs (1.06 vs 1.96): the edge is in the first moments of the break.
+"With the gap" passes the 3-market rule but FAILS the 11-market check (0.58|0.49 -> 0.47|0.28), and
+inside our 3 it is uneven (EWG 1.07|1.18 -> 0.94|0.50, QQQ 0.35|0.13 -> 0.55|0.87, GLD 0.26|0.67 ->
+0.49|0.91) with half the trades; after 13 ideas tried, likely luck -> NOT adopted (noted as a
+candidate). Robot unchanged: 60m, skip FOMC, target 1R. ORB tweaks now have diminishing returns.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
