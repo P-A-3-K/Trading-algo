@@ -277,6 +277,14 @@ Each +0.5 bp costs ~0.28 Sharpe. **Decision rule (set before the fill report):**
 trip <= 2 bp -> buy (plan as is); 2-2.5 bp -> buy only at the plan's size, no increase; > 2.5 bp ->
 don't buy (cut costs first: drop the dearest market / check slippage). Caveat: the table uses the
 ETF edge; FTMO's own GER40 edge looked smaller in 2026, so prefer the cautious side of the rule.
+**ORB narrative ranking (2026-12-02, built; results pending; `python -m quantlab.orb_narrative`):**
+the user's idea: rank ORB trades by the higher-timeframe narrative and size them (risk more WITH the
+trend) instead of filtering. Score per day from yesterday's close and earlier (no look-ahead, tested):
+4 votes (price vs 50-day avg, 20-day move, weekly close vs 10-week avg, daily regime layer) averaged
+-1..+1; alignment = score x side: with >= +0.5, against <= -0.5. FIXED before results: step 1 =
+edge per trade by alignment (A 2017-24, B 2025+); step 2 = sizing 1.5 / 1 / 0.5 rescaled to the
+same average size, portfolio after 2 bp per round trip. Lives only if "with" beats "against" in
+BOTH periods and the sizing beats the plain robot in both, on all 11 and on our 3.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
