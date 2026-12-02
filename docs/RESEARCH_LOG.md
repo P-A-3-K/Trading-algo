@@ -326,6 +326,12 @@ whole edge is the ~quarter of breakouts that never look back. Per trade, our 3, 
 +3.62 | +4.09; hybrid 15m -0.37 | -0.45; retest to 12:00 -1.15 | -0.99 (negative BEFORE costs).
 Portfolio Sharpe our 3: stop 0.89 | 1.17, hybrid -0.99 | -0.87, retest -1.15 | -0.82. -> NO. Stop
 orders are right for ORB; the cost that matters is slippage on the fast runaway fills (fill report).
+**Exit on retest (2026-12-02, built; results pending; `python -m quantlab.orb_retest_exit`):** follow-up:
+after the normal stop entry, a protective stop just back through the range edge (0.25 bp) for the 15
+minutes after the entry candle; hit -> out near break-even. FIXED: today vs retest exit 15m vs edge
+stop all day (reference). Same simulator ("today" = robot trades, tested); cost 1.9 bp every trade.
+Expectation: small or negative (break-even / middle stop failed before; the retested group's -1.4
+bp average includes later winners that the exit would cut).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
