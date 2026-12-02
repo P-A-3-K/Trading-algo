@@ -27,7 +27,7 @@ enum QL_SESSION
 input group "Strategy"
 input QL_SESSION Session        = SESSION_US;  // Session
 input int        RangeMinutes   = 30;          // Opening range (minutes)
-input double     RR             = 0.0;         // Take profit, reward:risk (0 = none)
+input double     RR             = 1.0;         // Take profit, reward:risk (0 = none; 1 = adopted 2026-12-02)
 input bool       StopAtMiddle   = false;       // Stop at the middle of the range (false = other side)
 input bool       AllowShort     = true;        // Also trade downside breaks
 input double     RiskPct        = 1.0;         // Risk per trade (% of the leg's money)

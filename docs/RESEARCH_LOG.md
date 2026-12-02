@@ -12,7 +12,7 @@ what's next. Newest status first, then the history. Sharpe = yearly, after costs
 real edge in BOTH the long run and 2025-2026.
 
 **Where we are:** no strategy is ready for a paid challenge yet. The only surviving candidate is
-**ORB (opening range breakout, now a 60-minute range, no target, US session 9:30 New York) on a
+**ORB (opening range breakout, now a 60-minute range, target 1R since 2026-12-02, US session 9:30 New York) on a
 portfolio of GER40.cash + US100.cash + XAUUSD**, whose edge per trade is only 2-4x FTMO's
 cost per trade. The unknown that decides it is **real slippage** of stop orders.
 
@@ -223,6 +223,13 @@ DD -13.9 | -9.4%; target 1R 0.86 | 1.05, 8.4 | 11.4%, DD -16.7 | -8.4%; target 2
 8.6 | 8.9%, DD -13.3 | -8.6%. Target 1R: better Sharpe and return in both periods, but the worst
 DD in A is 2.8 points deeper -> decide with the prop check (pass rate, Portfolio page, RR 1 vs 0 on
 all 3 legs). The EA already has the setting (RR input): no code change needed if adopted.
+Prop check (Portfolio page, ETF stand-ins EWG/QQQ/GLD 33.5/25.6/40.8, 2016-01 -> 2026-12, 60m,
+skip FOMC, custom costs 0.4 / 0.05): RR 0 -> RR 1: Sharpe 0.78 -> 0.94, ret 3.7 -> 3.8%/yr, vol 4.7
+-> 4.0%, DD -6.5 -> -6.8%; 2x pass 68 -> 73%, FAIL 19 -> 11%, median 14.0 -> 15.5 months; 3x fail
+37 -> 27%; plan 2x (cushion 1x at -4%) then 1x: funded in 24 mo 56 -> 59%, net 3 yr EUR 3,953 ->
+4,061. Same return, smoother -> far fewer failed challenges. (MT5 data covers 2026 only: too short.)
+**DECISION 2026-12-02: adopt take profit 1R (RR = 1) on all three robots** (EA default now 1.0; the
+server charts are changed by hand in their Inputs). Best of 7 tried: expect a smaller real gain.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
