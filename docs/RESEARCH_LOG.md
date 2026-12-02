@@ -218,6 +218,11 @@ trailing 1R 0.47 | 0.08, stop at middle 0.05 | -0.09, out at 14:00 0.12 | -0.23,
 Trailing / middle stop: stopped out by noise. Targets help: per market (A | B) EWG 0.88|1.00 ->
 1.07|1.18 (1R), GLD 0.18|0.50 -> 0.26|0.67 (1R), QQQ 0.48|0.18 -> 0.35|0.13 (1R) / 0.54|0.16 (2R).
 Caveat: best of 7 tried, modest gain. Next: 3-market portfolio run (EWG QQQ GLD) for target 1R/2R.
+3-market portfolio (EWG+QQQ+GLD, full costs, A | B): baseline Sharpe 0.76 | 0.89, ret 7.4 | 9.4%,
+DD -13.9 | -9.4%; target 1R 0.86 | 1.05, 8.4 | 11.4%, DD -16.7 | -8.4%; target 2R 0.87 | 0.85,
+8.6 | 8.9%, DD -13.3 | -8.6%. Target 1R: better Sharpe and return in both periods, but the worst
+DD in A is 2.8 points deeper -> decide with the prop check (pass rate, Portfolio page, RR 1 vs 0 on
+all 3 legs). The EA already has the setting (RR input): no code change needed if adopted.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
