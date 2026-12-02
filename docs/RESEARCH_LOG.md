@@ -262,6 +262,10 @@ ORB 1R 1.33 -> -1.42 -> -1.92 | 1.09 -> -2.60 -> -3.15. A real gross edge, but F
 small per trade for the costs (same as ORB on FX: edge/cost ~1x) -> NO. (FTMO's XAUUSD 5m covers
 only ~1 year here.) Conclusion: no second strategy found; ORB stays alone. Lesson: on FTMO, an
 intraday edge must be several bp per trade; FX breakouts make ~1 bp.
+**Decision 2026-12-02: keep all three ORB legs (equal-risk weights).** EWG alone looked best in the
+ETF backtest (Sharpe 1.05 vs portfolio 0.94), but picking the best leg in hindsight is selection
+bias, EWG overstates GER40 (FTMO's own GER40 gross edge 1.20 bp vs EWG 3.73 bp), and the legs are
+nearly uncorrelated. Revisit the weights only with per-market real costs from the fill report.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
