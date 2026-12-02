@@ -341,6 +341,12 @@ optimistic direction (only a close back through counted). The 10%-vol scaling al
 edge, placed at the entry candle's close (close already through -> out at the next open), 15 min;
 reference all-day 1 bp; adds "x today's size" (leverage behind the 10%-vol scaling). Lesson: tight
 stops on candle data need a bid/ask buffer and a pessimistic intrabar rule.
+Version 2 results: gross edge per trade, our 3, A | B: today +3.62 | +4.10; retest exit 1 bp +2.38 |
++2.06; 2 bp +2.17 | +2.12; all-day 1 bp +2.35 | +1.72 (all 11: 3.03 | 3.56 -> ~2.1-2.5). Portfolio
+Sharpe our 3: today 0.89 | 1.17 -> 0.69 | -0.06 (1 bp), 0.43 | -0.03 (2 bp); all 11 negative. -> NO.
+The version-1 "Sharpe 3-4" was entirely the artifact (stop inside the spread + optimistic entry
+candle). With realistic fills the exit cuts too many of the runaway winners, which wobble back a
+bp or two before running. ORB exit/entry search closed again; next = fill report.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
