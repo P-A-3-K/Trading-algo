@@ -238,11 +238,14 @@ DEFAULT_PLANS = [
 
 
 def simulate_plan(ret: np.ndarray, low: np.ndarray, rules: Rules, plan: Plan, days: int,
-                  fee: float, account: float, split: float, refund: bool, payout_days: int = 21):
+                  fee: float, account: float, split: float, refund: bool, payout_days: int = 21,
+                  monthly_fee: float = 0.0, activation_fee: float = 0.0):
     """Play the journey on (sims x days) arrays of daily return / daily low at size 1.
 
     Returns per-simulation arrays: first funded day (or -1), attempts bought, fees paid,
     payouts received, and whether the funded account was lost.
+    monthly_fee: charged again every `payout_days` trading days while in a challenge (subscription-style
+    evaluations, e.g. futures prop firms); activation_fee: paid once on every pass to a funded account.
     """
     sims = ret.shape[0]
     phase = np.ones(sims, dtype=int)                # 1, 2 = challenge phases, 3 = funded
@@ -274,6 +277,8 @@ def simulate_plan(ret: np.ndarray, low: np.ndarray, rules: Rules, plan: Plan, da
         broke = (lowest <= floor) | (start - lowest >= rules.daily_loss)
         peak = np.maximum(peak, eq)
         target = np.where(phase == 1, rules.target, rules.target2)
+        if monthly_fee:
+            fees += np.where(in_ch & (n_days % payout_days == 0), monthly_fee, 0.0)
         timeout = in_ch & (rules.max_days > 0) & (n_days >= rules.max_days)
         passed = in_ch & ~broke & (eq >= 1 + target) & (n_days >= max(rules.min_days, 1))
         # Funded: monthly payout of the profit (account resets to its start)
@@ -296,6 +301,7 @@ def simulate_plan(ret: np.ndarray, low: np.ndarray, rules: Rules, plan: Plan, da
         to_phase2 = passed & (phase == 1) & (rules.target2 > 0)
         to_funded = passed & ((phase == 2) | ((phase == 1) & (rules.target2 <= 0)))
         funded_at = np.where(to_funded & (funded_at < 0), t, funded_at)
+        fees += np.where(to_funded, activation_fee, 0.0)
         phase = np.where(fail, 1, np.where(to_phase2, 2, np.where(to_funded, 3, phase)))
         reset = fail | to_phase2 | to_funded
         eq = np.where(reset, 1.0, eq)
@@ -306,7 +312,7 @@ def simulate_plan(ret: np.ndarray, low: np.ndarray, rules: Rules, plan: Plan, da
 
 def plans(returns, rules: Rules = None, plan_list=None, months: int = 36, sims: int = 2000,
           fee: float = 540.0, account: float = 100_000.0, split: float = 0.8, refund: bool = True,
-          block: int = 10, seed: int = 1) -> dict:
+          block: int = 10, seed: int = 1, monthly_fee: float = 0.0, activation_fee: float = 0.0) -> dict:
     """Compare sizing plans over the whole journey (challenge -> funded), retries included.
 
     Every simulated future is `months` long; when a challenge (or a funded account) fails,
@@ -329,7 +335,8 @@ def plans(returns, rules: Rules = None, plan_list=None, months: int = 36, sims: 
     for p in plan_list:
         p = Plan(p.label, p.challenge_size if p.challenge_size is not None else (safe or 0.1),
                  p.funded_size if p.funded_size is not None else (safe or 0.1), p.cushion_size, p.cushion_dd)
-        funded_at, attempts, fees, paid, lost = simulate_plan(R, L, rules, p, days, fee, account, split, refund)
+        funded_at, attempts, fees, paid, lost = simulate_plan(R, L, rules, p, days, fee, account, split, refund,
+                                                              monthly_fee=monthly_fee, activation_fee=activation_fee)
         got = funded_at >= 0
         within = lambda m: float((got & (funded_at < m * 21)).mean())
         rows.append({

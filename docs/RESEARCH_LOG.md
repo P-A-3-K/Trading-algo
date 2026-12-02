@@ -306,6 +306,16 @@ numbers: AUC 0.513, 2025+ 3.55 -> 3.04 -> 3.48 -> 3.58 (nothing). Our 3: AUC 0.5
 AI filter (0.54, higher-timeframe context) stays the only model with out-of-sample skill (shadow).
 **Idea search closed for now (2026-12-02):** exits (1R adopted), entries, second strategy (TOM,
 London breakout), narrative sizing, MiniRocket all tested. Next decision = the fill report.
+**Futures prop comparison (2026-12-02, built; results pending; `python -m quantlab.futures_prop`):**
+FTMO 2-Step 100K (plan 2x -> 1x, assumed costs or --ftmo-cost) vs typical futures one-step
+evaluations (50K/100K/150K: +6%, EOD trailing drawdown 4%/3%/3% that stops at the start balance,
+daily loss 2%, monthly fee $100/150/200, activation $100, 90% split; ILLUSTRATIVE), same ORB trades.
+Futures costs from contract specs at today's levels (2.5 ticks + typical micro commission $1.5 RT):
+MNQ 0.50 bp, MGC 1.09 bp, FDXS (micro DAX, Eurex; rarely offered) 1.56 bp vs FTMO ~1.0 / 1.05 /
+1.5 bp (+ slippage) -> futures are clearly cheaper only for Nasdaq. Portfolios: Nasdaq + gold (CME),
+and + micro-DAX; equal-risk weights. Also checks whole contracts: micro contracts are coarse
+(MNQ ~$55k, MGC ~$37k), so a 50K account can't hold the planned sizes (rounds to 0 or 2x too big).
+prop.simulate_plan got monthly_fee / activation_fee (FTMO results unchanged).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
