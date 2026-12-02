@@ -319,6 +319,13 @@ market at the next open, full cost) vs retest to 12:00 (limit only); limit fill 
 Costs: stop/market 1.9 bp, limit 1.9 - 0.85. Plus the direct check: today's trades split into
 retested within 15 min vs ran away (gross edge). Stop-limit cap NOT tested: 5m candles can't see
 whether a fast break skips the cap (the fill report's per-fill slippage will size that).
+Results: a retest limit fills ~60-83% of breakout days. ADVERSE SELECTION is total: today's trades
+that retest the edge within 15 min (73-79% of them) have gross edge -2.4 | -2.3 bp (all 11, A | B)
+and -1.4 | -1.1 (our 3); the ones that run away (21-27%) +17.7 | +22.5 and +18.7 | +23.3 bp. ORB's
+whole edge is the ~quarter of breakouts that never look back. Per trade, our 3, gross A | B: stop
++3.62 | +4.09; hybrid 15m -0.37 | -0.45; retest to 12:00 -1.15 | -0.99 (negative BEFORE costs).
+Portfolio Sharpe our 3: stop 0.89 | 1.17, hybrid -0.99 | -0.87, retest -1.15 | -0.82. -> NO. Stop
+orders are right for ORB; the cost that matters is slippage on the fast runaway fills (fill report).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
