@@ -30,6 +30,14 @@ SESSIONS = {
 }
 
 
+TREND_DAYS = 50        # "with the trend": price at the end of the range vs the last 50 daily closes' average
+NARROW_DAYS = 20       # "only narrow ranges": narrower than the median of the last 20 days' ranges
+
+
+def _hhmm(text: str) -> int:
+    return int(text[:2]) * 60 + int(text[3:])
+
+
 def fomc_days() -> set:
     """Scheduled FOMC decision days (dates) from the repo's events/fomc.csv."""
     try:
@@ -58,6 +66,18 @@ class OpeningRangeBreakout(Strategy):
                              help="Yes: short a break below the range low. No: long breaks only."),
         "risk_pct": Param(1.0, 0.1, 10.0, "Risk per trade (% of account)", step=0.1,
                           help="Size so the stop loses about this % of the account (max 100% invested)."),
+        "entry": Param("touch", choices=("touch", "candle close"), label="Enter on",
+                       help="touch: a stop order at the range edge. candle close: only once a candle CLOSES outside "
+                            "the range, at that close (fewer false breaks, later and worse price)."),
+        "direction": Param("both", choices=("both", "with the gap", "with the trend"), label="Direction",
+                           help="with the gap: only the side of today's opening gap vs yesterday's close. with the "
+                                "trend: long only above the 50-day average close, short only below."),
+        "narrow_only": Param(False, label="Only narrow ranges",
+                             help="Trade only days whose opening range is narrower than the median of the last 20 days."),
+        "reverse": Param(False, label="Second chance (reverse once)",
+                         help="If the first trade is stopped out, take the opposite break once, stop at the far edge."),
+        "entry_until": Param("none", choices=("none", "12:00", "13:00", "14:00"), label="No new trades after",
+                             help="Ignore breakouts after this time (session clock)."),
         "breakeven_r": Param(0.0, 0.0, 5.0, "Stop to entry after (x risk, 0 = off)", step=0.25,
                              help="Once the trade has been this many times its risk in profit, the stop moves to the entry price."),
         "trail_r": Param(0.0, 0.0, 5.0, "Trailing stop (x risk, 0 = off)", step=0.25,
@@ -87,6 +107,7 @@ move. This strategy trades that **first break**, with a stop on the other side, 
 - **Opening range**: 15-60 minutes is typical. Needs candles shorter than the range: use 5m (or 15m for 30-60).
 - **Stop at middle**: tighter stop, so a bigger position at the same risk: more wins cut off by noise, bigger wins.
 - **RR**: 0 holds winners to the close (lets trend days run).
+- **Enter on / Direction / Only narrow ranges / Second chance / No new trades after**: entry ideas (defaults = plain ORB).
 - **Stop to entry / Trailing stop** (in multiples of the first risk) and **Exit by**: other ways to take profits; 0 / close = off.
 
 ## When it tends to work
@@ -118,7 +139,7 @@ move. This strategy trades that **first break**, with a stop on the other side, 
         day = pd.factorize(pd.Index(local.date))[0]
         rr, risk_pct, shorts, mid = self.rr, self.risk_pct, self.allow_short, self.stop_at == "middle"
         be_r, trail_r = float(self.breakeven_r), float(self.trail_r)
-        exit_min = CLOSE if self.exit_time == "close" else int(self.exit_time[:2]) * 60 + int(self.exit_time[3:])
+        exit_min = CLOSE if self.exit_time == "close" else _hhmm(self.exit_time)
 
         reg_idx = np.flatnonzero(regular)
         if not len(reg_idx):
@@ -128,7 +149,26 @@ move. This strategy trades that **first break**, with a stop on the other side, 
         fomc = fomc_days() if self.session == "US" else set()
         # Walk day by day through regular-hours bars only
         bounds = np.flatnonzero(np.diff(day[reg_idx])) + 1
-        for chunk in np.split(reg_idx, bounds):
+        chunks = np.split(reg_idx, bounds)
+        closes = [c[ch[-1]] for ch in chunks]                  # each day's last regular close
+        widths = []                                            # each day's range height (share of price)
+        for ch in chunks:
+            rb = [i for i in ch if in_range[i]]
+            hh = max(h[i] for i in rb) if rb else np.nan
+            ll = min(l[i] for i in rb) if rb else np.nan
+            ok = bool(rb) and minutes[rb[-1]] + step == OPEN + self.range_minutes and hh > ll
+            widths.append((hh - ll) / ((hh + ll) / 2) if ok else np.nan)
+        until = exit_min if self.entry_until == "none" else min(exit_min, _hhmm(self.entry_until))
+        close_entry = self.entry == "candle close"
+
+        def new(i, side, entry, stop):
+            risk = abs(entry - stop)
+            if risk <= 0 or (stop - entry) * side >= 0:
+                return None                                    # already past the stop
+            return {"t": i, "side": side, "entry": entry, "stop": stop, "size": min(1.0, risk_pct / 100 / (risk / entry)),
+                    "target": entry + side * rr * risk if rr > 0 else None, "risk": risk, "best": entry}
+
+        for k, chunk in enumerate(chunks):
             if fomc and local[chunk[0]].date() in fomc:
                 self.mark(idx[chunk[0]], h[chunk[0]], "high", 3, "FOMC" + (" (skipped)" if self.skip_fomc else ""))
                 if self.skip_fomc:
@@ -140,66 +180,91 @@ move. This strategy trades that **first break**, with a stop on the other side, 
             lo = min(l[i] for i in r_bars)
             if hi <= lo:
                 continue
+            # Entry filters: only what is known when the range is complete
+            allowed = {1, -1} if shorts else {1}
+            if self.direction == "with the gap":
+                gap = o[chunk[0]] - closes[k - 1] if k else 0.0
+                allowed &= {1} if gap > 0 else ({-1} if gap < 0 else set())
+            elif self.direction == "with the trend":
+                if k < TREND_DAYS:
+                    continue
+                allowed &= {1} if c[r_bars[-1]] > np.mean(closes[k - TREND_DAYS:k]) else {-1}
+            if self.narrow_only:
+                past = [w for w in widths[max(0, k - NARROW_DAYS):k] if w == w]
+                if len(past) < NARROW_DAYS // 2 or not widths[k] < np.median(past):
+                    continue
             after = [i for i in chunk if not in_range[i]]
-            if not after:
+            if not after or not allowed:
                 continue
-            trade = None
+            trade, done, can_reverse = None, False, bool(self.reverse)
             for i in after:
                 rng_hi[i], rng_lo[i] = hi, lo
-                if trade is None and minutes[i] >= exit_min:
-                    break                                # no new trades after "Exit by"
+                if done:
+                    continue
+                fresh = False
                 if trade is None:
+                    if minutes[i] >= until:
+                        break                            # no new trades after "No new trades after" / "Exit by"
                     side = entry = None
-                    up, down = h[i] > hi, shorts and l[i] < lo
-                    if up and down:                      # both edges in one bar: take the one nearer the open
-                        side = 1 if abs(o[i] - hi) <= abs(o[i] - lo) else -1
-                    elif up:
-                        side = 1
-                    elif down:
-                        side = -1
-                    if side:
-                        entry = max(o[i], hi) if side > 0 else min(o[i], lo)
-                        stop = (hi + lo) / 2 if mid else (lo if side > 0 else hi)
-                        risk = abs(entry - stop)
-                        if risk <= 0 or (stop - entry) * side >= 0:
-                            break                         # gapped past the stop already: no trade today
-                        size = min(1.0, risk_pct / 100 / (risk / entry))
-                        target = entry + side * rr * risk if rr > 0 else None
-                        trade = {"t": i, "side": side, "entry": entry, "stop": stop, "target": target, "size": size,
-                                 "risk": risk, "best": entry}
-                        # the entry bar itself can also hit the stop (cautious)
-                        if (side > 0 and l[i] <= stop) or (side < 0 and h[i] >= stop):
-                            self._close(trade, idx, i, stop, "stop")
-                            trade = "done"
-                            continue
-                        if target is not None and ((side > 0 and h[i] >= target) or (side < 0 and l[i] <= target)):
-                            self._close(trade, idx, i, target, "target")
-                            trade = "done"
-                            continue
-                elif trade != "done":
-                    side, stop, target = trade["side"], trade["stop"], trade["target"]
-                    px = None
-                    if side > 0:
-                        if o[i] <= stop: px, why = o[i], "stop (gap)"
-                        elif l[i] <= stop: px, why = stop, "stop"
-                        elif target is not None and h[i] >= target: px, why = max(o[i], target), "target"
+                    if close_entry:                      # a candle must CLOSE outside the range
+                        if c[i] > hi and 1 in allowed:
+                            side, entry = 1, c[i]
+                        elif c[i] < lo and -1 in allowed:
+                            side, entry = -1, c[i]
                     else:
-                        if o[i] >= stop: px, why = o[i], "stop (gap)"
-                        elif h[i] >= stop: px, why = stop, "stop"
-                        elif target is not None and l[i] <= target: px, why = min(o[i], target), "target"
-                    if px is not None:
-                        self._close(trade, idx, i, px, why)
-                        trade = "done"
+                        up, down = h[i] > hi and 1 in allowed, l[i] < lo and -1 in allowed
+                        if up and down:                  # both edges in one bar: take the one nearer the open
+                            side = 1 if abs(o[i] - hi) <= abs(o[i] - lo) else -1
+                        elif up:
+                            side = 1
+                        elif down:
+                            side = -1
+                        if side:
+                            entry = max(o[i], hi) if side > 0 else min(o[i], lo)
+                    if not side:
                         continue
-                if isinstance(trade, dict):
-                    if exit_min < CLOSE and minutes[i] + step >= exit_min:      # the bar ending at "Exit by"
-                        self._close(trade, idx, i, c[i], "time exit")
-                        trade = "done"
-                        continue
+                    trade = new(i, side, entry, (hi + lo) / 2 if mid else (lo if side > 0 else hi))
+                    if trade is None:
+                        break                            # gapped past the stop already: no trade today
+                    fresh = True
+                side, stop, target = trade["side"], trade["stop"], trade["target"]
+                px = why = None
+                if fresh and close_entry:
+                    pass                                 # entered at the close: the bar is over
+                elif fresh:                              # the entry bar itself: stop first (cautious)
+                    if (side > 0 and l[i] <= stop) or (side < 0 and h[i] >= stop):
+                        px, why = stop, "stop"
+                    elif target is not None and ((side > 0 and h[i] >= target) or (side < 0 and l[i] <= target)):
+                        px, why = target, "target"
+                elif side > 0:
+                    if o[i] <= stop: px, why = o[i], "stop (gap)"
+                    elif l[i] <= stop: px, why = stop, "stop"
+                    elif target is not None and h[i] >= target: px, why = max(o[i], target), "target"
+                else:
+                    if o[i] >= stop: px, why = o[i], "stop (gap)"
+                    elif h[i] >= stop: px, why = stop, "stop"
+                    elif target is not None and l[i] <= target: px, why = min(o[i], target), "target"
+                if px is not None:
+                    self._close(trade, idx, i, px, why)
+                    trade, done = None, True
+                    if why.startswith("stop") and can_reverse and -side in allowed and minutes[i] < until:
+                        can_reverse = False              # second chance: the other way, stop at the far edge
+                        rstop = hi if side > 0 else lo
+                        trade = new(i, -side, px, rstop)
+                        if trade is not None and ((side < 0 and l[i] <= rstop) or (side > 0 and h[i] >= rstop)):
+                            self._close(trade, idx, i, rstop, "stop")      # same bar reaches it too (cautious)
+                            trade = None
+                        done = trade is None
+                    continue
+                if exit_min < CLOSE and minutes[i] + step >= exit_min:      # the bar ending at "Exit by"
+                    self._close(trade, idx, i, c[i], "time exit")
+                    trade, done = None, True
+                    continue
+                if not (fresh and close_entry):          # that bar's range came before the entry
                     self._move_stop(trade, h[i], l[i], be_r, trail_r)
-                    stop_line[i] = trade["stop"]
-                    tgt_line[i] = trade["target"] if trade["target"] is not None else np.nan
-            if isinstance(trade, dict):                  # flat at the close of the last regular bar
+                stop_line[i] = trade["stop"]
+                tgt_line[i] = trade["target"] if trade["target"] is not None else np.nan
+            if trade is not None:                        # flat at the close of the last regular bar
                 last = after[-1]
                 if last + 1 < n or minutes[last] + step >= CLOSE:
                     self._close(trade, idx, last, c[last], "end of day")

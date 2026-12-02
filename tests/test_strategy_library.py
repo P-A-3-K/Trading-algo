@@ -179,3 +179,29 @@ def test_orb_breakeven_trailing_and_time_exit():
     late.iloc[60] = [100.0, 100.3, 99.95, 100.2, 1.0]                # breaks at 14:30: after "Exit by"
     assert ORB(rr=0, exit_time="14:00").run(late).trades == []
     assert len(ORB(rr=0).run(late).trades) == 1
+
+
+def test_orb_entry_options():
+    ORB = strategies.get("OpeningRangeBreakout")
+    # candle-close entry: the 10:00 bar pokes above the range but closes inside; 10:05 closes above
+    d = flat_day("2024-03-13")
+    d.iloc[6] = [100.0, 100.2, 99.95, 100.05, 1.0]
+    d.iloc[7] = [100.05, 100.25, 100.0, 100.2, 1.0]
+    d.iloc[8:] = [[100.2, 100.25, 100.15, 100.2, 1.0]] * (len(d) - 8)
+    t = ORB(rr=0, entry="candle close").run(d).trades[0]
+    assert t.entry_price == pytest.approx(100.2) and t.entry_date.strftime("%H:%M") == "10:05"
+    assert ORB(rr=0).run(d).trades[0].entry_date.strftime("%H:%M") == "10:00"
+    # with the gap: day 2 opens below day 1's close, so only the short side is allowed
+    two = pd.concat([flat_day("2024-03-14"), flat_day("2024-03-15", px=99.0)])
+    two.loc["2024-03-15 10:00":"2024-03-15 10:00"] = [[99.0, 99.3, 98.95, 99.2, 1.0]]     # upside break
+    assert [x.side for x in ORB(rr=0).run(two).trades] == [1]
+    assert ORB(rr=0, direction="with the gap").run(two).trades == []
+    # second chance: long stopped at the range low, then short from there
+    r = flat_day("2024-03-18")
+    r.iloc[6] = [100.0, 100.15, 99.95, 100.12, 1.0]
+    r.iloc[7] = [100.05, 100.05, 99.85, 99.86, 1.0]                  # stop at 99.9 -> reverse short at 99.9
+    r.iloc[8:] = [[99.6, 99.65, 99.55, 99.6, 1.0]] * (len(r) - 8)
+    t = ORB(rr=0, reverse=True).run(r).trades
+    assert [x.side for x in t] == [1, -1] and t[1].entry_price == pytest.approx(99.9)
+    assert t[1].stop == pytest.approx(100.1) and t[1].exit_reason == "end of day"
+    assert len(ORB(rr=0).run(r).trades) == 1

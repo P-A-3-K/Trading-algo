@@ -230,6 +230,14 @@ skip FOMC, custom costs 0.4 / 0.05): RR 0 -> RR 1: Sharpe 0.78 -> 0.94, ret 3.7 
 4,061. Same return, smoother -> far fewer failed challenges. (MT5 data covers 2026 only: too short.)
 **DECISION 2026-12-02: adopt take profit 1R (RR = 1) on all three robots** (EA default now 1.0; the
 server charts are changed by hand in their Inputs). Best of 7 tried: expect a smaller real gain.
+**ORB entry test (2026-12-02, built; results pending):** ORB got `entry` (touch / candle close),
+`direction` (both / with the gap vs yesterday's close / with the trend = 10:30 price vs 50-day
+average close), `narrow_only` (range < median of last 20 days), `reverse` (second chance: after a
+stop, the opposite break once, stop at the far edge), `entry_until` (no new trades after). Defaults
+reproduce the old trades exactly (checked). Variants on top of the robot (60m, skip FOMC, 1R),
+textbook settings FIXED before results: candle close, with the gap, with the trend, narrow ranges,
+second chance, none after 12:00. Run: `python -m quantlab.intraday_edges --only "robot,entry"`
+(then `EWG QQQ GLD` for our portfolio). Adopt only if better in BOTH A and B on our 3 markets.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

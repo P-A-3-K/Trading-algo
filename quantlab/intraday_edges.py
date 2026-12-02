@@ -4,6 +4,7 @@
     python -m quantlab.intraday_edges SPY QQQ GLD     # only these
     python -m quantlab.intraday_edges --only ORB      # only strategies whose name contains "ORB"
     python -m quantlab.intraday_edges --only "skip FOMC,exit"   # the robot's ORB vs the exit ideas
+    python -m quantlab.intraday_edges --only "robot,entry"      # the robot (target 1R) vs the entry ideas
 
 Why ETFs: FTMO keeps only ~1 year of 5-minute history, Alpaca has 5-minute candles since 2016
 for ETFs that mirror FTMO's markets (SPY ~ US500, QQQ ~ US100, GLD ~ gold, EWG ~ GER40...).
@@ -35,6 +36,14 @@ STRATEGIES = {
     "ORB exit: stop at middle": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 0.0, "skip_fomc": True, "stop_at": "middle"}),
     "ORB exit: out at 12:00": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 0.0, "skip_fomc": True, "exit_time": "12:00"}),
     "ORB exit: out at 14:00": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 0.0, "skip_fomc": True, "exit_time": "14:00"}),
+    # Entry ideas on top of the robot since 2026-12-02 (60m, skip FOMC, target 1R); textbook, fixed before testing
+    "ORB robot (1R)": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True}),
+    "ORB entry: candle close": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True, "entry": "candle close"}),
+    "ORB entry: with the gap": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True, "direction": "with the gap"}),
+    "ORB entry: with the trend": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True, "direction": "with the trend"}),
+    "ORB entry: narrow ranges": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True, "narrow_only": True}),
+    "ORB entry: second chance": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True, "reverse": True}),
+    "ORB entry: none after 12:00": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True, "entry_until": "12:00"}),
     "First/last half hour": ("IntradayMomentum", {}),
     "Late-day trend": ("IntradayMomentum", {"signal_from": "open", "signal_minutes": 300,
                                             "minutes_before_close": 60}),
