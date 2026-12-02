@@ -10,6 +10,7 @@ before looking). Newest first.
 
 ## Status (2026-12-02)
 
+Parked: Topstep simulated with its real rules is worse than FTMO for the ORB robot (see below).
 Exploratory. The CFD robot on FTMO stays the main path; futures are a possible second track, mainly
 because Nasdaq futures are much cheaper to trade (MNQ ~0.5 bp per round trip vs ~1-2 bp on FTMO).
 Big practical blocker found: **Topstep forbids automated trading from a VPS / remote server**
@@ -45,6 +46,18 @@ Model: ORB robot rules on Nasdaq (MNQ, QQQ stand-in) + gold (MGC, GLD stand-in),
 from contract specs (MNQ ~0.45 bp, MGC ~1.2 bp at today's levels), fixed contracts (results add up
 in $). Sizes tried: Combine 0.5-2x, XFA 0.5-1x; both payout paths; with / without DLL. Live Funded
 Account call-ups not modelled.
+Results (with DLL, 3 years, 2,000 futures; funded 6 / 12 mo; Combines bought; XFAs lost; net $;
+bad 10% / good 10%): best = Consistency path, Combine 2x -> XFA 1x: 150K 72% / 94%, 11.8, 3.5,
++3,365, -4,367 / +13,042; 100K +2,953, -1,998 / +9,216; 50K +1,405 (but 50K can't hold the sizes in
+whole micros). Standard path is worse (100K -845, 150K -3,614 at 2x -> 1x). Passing the Combine is
+easy (+6%, 72% within 6 months at 2x), but the XFA is fragile: payouts take 50% of the balance and
+the loss limit sits at $0 after the first payout, so the cushion stays thin and ORB's normal
+drawdowns close the account (3-5 XFAs lost and 8-16 Combines bought in 3 years). Whole contracts:
+150K holds 1x (1 MNQ + 3 MGC) and 2x (2 MNQ + 5 MGC); 100K only 1.5x.
+vs FTMO (CFD track, plan 2x -> 1x, assumed costs): avg EUR 4,029, bad 10% -540, 1.1 challenges.
+**Verdict 2026-12-02: Topstep is NOT better for this strategy** (lower average, much worse bad case,
+heavy churn) and the VPS ban blocks the current setup anyway. Futures track parked; revisit only for
+a firm with static drawdown / no $0 floor after payouts AND that allows VPS automation.
 
 **Futures prop comparison (2026-12-02, built; results pending; `python -m quantlab.futures.generic`):**
 FTMO 2-Step 100K (plan 2x -> 1x, assumed costs or --ftmo-cost) vs typical futures one-step
