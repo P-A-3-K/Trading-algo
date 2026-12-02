@@ -285,6 +285,12 @@ trend) instead of filtering. Score per day from yesterday's close and earlier (n
 edge per trade by alignment (A 2017-24, B 2025+); step 2 = sizing 1.5 / 1 / 0.5 rescaled to the
 same average size, portfolio after 2 bp per round trip. Lives only if "with" beats "against" in
 BOTH periods and the sizing beats the plain robot in both, on all 11 and on our 3.
+Results (edge bp per trade before costs, A | B): all 11: with 3.39 | 4.74, neutral 2.96 | 0.61,
+against 2.66 | 3.29 (with - against +0.7 | +1.5, inside the noise of +/-1.2-3.0); sizing after 2 bp:
+Sharpe 0.41 | 0.34 -> 0.41 | 0.34 (no change). Our 3: with 5.56 | 2.90, against 1.48 | 3.84 (A
+strongly with, B REVERSED); sizing 0.84 | 1.13 -> 1.11 | 1.06. Fails the rule (B worse on our 3, no
+gain on 11) -> NOT adopted. Lesson: ORB's edge is nearly direction-neutral; the higher-timeframe
+trend adds at most ~1 bp per trade, too little and too unstable to size on.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
