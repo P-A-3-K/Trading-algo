@@ -248,6 +248,15 @@ Candle close loses even before costs (1.06 vs 1.96): the edge is in the first mo
 inside our 3 it is uneven (EWG 1.07|1.18 -> 0.94|0.50, QQQ 0.35|0.13 -> 0.55|0.87, GLD 0.26|0.67 ->
 0.49|0.91) with half the trades; after 13 ideas tried, likely luck -> NOT adopted (noted as a
 candidate). Robot unchanged: 60m, skip FOMC, target 1R. ORB tweaks now have diminishing returns.
+**Second strategy screen (2026-12-02, `python -m quantlab.second_edges`):** goal = something next
+to ORB that is intraday (no swaps) or cheap to hold, on different hours / markets. Settings FIXED
+before results. (1) Turn of the month (`strategies/turn_of_month.py`, long indices day -1..+3,
+~4 nights/month): long run on Yahoo with FTMO's index swap (3.7 bp/night), 7 indices, A = 2005-24:
+Sharpe -0.13 full (0.30 no costs, 0.25 no swaps), B 0.57 (1.08 no costs); 6/7 positive in B
+but the long run fails -> NO (weak since 2005; swaps take the rest). (2) London breakout on FTMO FX
++ metals (5m, MT5; ORB session "Asia-London" = range 0:00-8:00 London, traded to 16:30 London):
+Asian range 1R, Asian range no target, London ORB 60m 1R -> results pending (needs the user's MT5:
+`python -m quantlab.second_edges london`).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

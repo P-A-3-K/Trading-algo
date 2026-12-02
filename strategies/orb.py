@@ -27,7 +27,8 @@ SESSIONS = {
     "Europe": ("Europe/Berlin", 9 * 60, 17 * 60 + 30),       # GER40, EU50, FRA40 (Xetra / Eurex hours)
     "London": ("Europe/London", 8 * 60, 16 * 60 + 30),       # UK100
     "Tokyo": ("Asia/Tokyo", 9 * 60, 15 * 60),                # JP225 (lunch break ignored)
-}
+    "Asia-London": ("Europe/London", 0, 16 * 60 + 30),      # FX / gold: the night's (Asian) range from
+}                                                            # midnight London, traded until 16:30 London
 
 
 TREND_DAYS = 50        # "with the trend": price at the end of the range vs the last 50 daily closes' average
@@ -56,7 +57,7 @@ class OpeningRangeBreakout(Strategy):
         "session": Param("US", choices=tuple(SESSIONS), label="Session",
                          help="Whose opening range: US 9:30-16:00 New York, Europe 9:00-17:30 Frankfurt, "
                               "London 8:00-16:30, Tokyo 9:00-15:00, each on its own local clock."),
-        "range_minutes": Param(30, 5, 120, "Opening range (minutes)", step=5,
+        "range_minutes": Param(30, 5, 600, "Opening range (minutes)", step=5,
                                help="How long after 9:30 the range is measured. Use candles shorter than this (5m or 15m)."),
         "rr": Param(2.0, 0.0, 10.0, "Take profit (reward:risk, 0 = none)", step=0.5,
                     help="Target = entry + this x (entry - stop). 0: no target, hold to the stop or the close."),
@@ -96,6 +97,7 @@ move. This strategy trades that **first break**, with a stop on the other side, 
 
 ## The rules
 - **Session**: US (9:30-16:00 New York), Europe (9:00-17:30 Frankfurt), London (8:00-16:30) or Tokyo (9:00-15:00), on that market's own clock, daylight saving included.
+- **Asia-London** (FX, gold): the range starts at midnight London; with *Opening range* 480 it is the whole Asian session (0:00-8:00), and its break is traded until 16:30 London ("London breakout").
 - **Range**: high and low of the session's bars in the first *Opening range* minutes (9:30 to 10:00 for 30 in the US).
 - **Entry**: the first bar after the range that trades above the high (long) or below the low (short; if allowed). Filled at the range edge, or at the bar's open if it gapped past it.
 - **Stop**: the other side of the range, or its middle. **Target**: *RR* x the risk (0 = none).
