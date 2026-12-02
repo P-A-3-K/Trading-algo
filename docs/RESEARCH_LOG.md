@@ -291,6 +291,13 @@ Sharpe 0.41 | 0.34 -> 0.41 | 0.34 (no change). Our 3: with 5.56 | 2.90, against 
 strongly with, B REVERSED); sizing 0.84 | 1.13 -> 1.11 | 1.06. Fails the rule (B worse on our 3, no
 gain on 11) -> NOT adopted. Lesson: ORB's edge is nearly direction-neutral; the higher-timeframe
 trend adds at most ~1 bp per trade, too little and too unstable to size on.
+**MiniRocket sequence test (2026-12-02, built; results pending; `python -m quantlab.orb_rocket`):**
+do short-term chart SHAPES before 10:30 predict which robot ORB trades work? Input per trade: the
+last 90 regular 5m candles before 10:30 (side-adjusted move / candle height / volume, each scaled to
+its own window; no look-ahead, tested). MiniRocket in numpy (84 kernels, 5 spacings, 2 biases, 3
+lines = 2,520 features) + ridge; vs a SIMPLE ridge on 8 plain window numbers. FIXED: train 2017-24,
+judge 2025+, win = gross > 2 bp; AUC + edge kept at best 80/60/40% (cut-offs from training). Lives
+only if MiniRocket clearly beats the simple model AND the AI filter's ~0.54 on 2025+.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
