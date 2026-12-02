@@ -255,8 +255,13 @@ before results. (1) Turn of the month (`strategies/turn_of_month.py`, long indic
 Sharpe -0.13 full (0.30 no costs, 0.25 no swaps), B 0.57 (1.08 no costs); 6/7 positive in B
 but the long run fails -> NO (weak since 2005; swaps take the rest). (2) London breakout on FTMO FX
 + metals (5m, MT5; ORB session "Asia-London" = range 0:00-8:00 London, traded to 16:30 London):
-Asian range 1R, Asian range no target, London ORB 60m 1R -> results pending (needs the user's MT5:
-`python -m quantlab.second_edges london`).
+Asian range 1R, Asian range no target, London ORB 60m 1R. Results (14 FTMO markets, A 2019-24 | B,
+portfolio Sharpe no costs -> low (2% slippage) -> full (5%)): Asian 1R 1.22 -> -0.79 -> -1.15 |
+0.62 -> -1.49 -> -1.83; Asian no target 1.25 -> -0.18 -> -0.46 | 0.60 -> -0.98 -> -1.27; London
+ORB 1R 1.33 -> -1.42 -> -1.92 | 1.09 -> -2.60 -> -3.15. A real gross edge, but FX moves are too
+small per trade for the costs (same as ORB on FX: edge/cost ~1x) -> NO. (FTMO's XAUUSD 5m covers
+only ~1 year here.) Conclusion: no second strategy found; ORB stays alone. Lesson: on FTMO, an
+intraday edge must be several bp per trade; FX breakouts make ~1 bp.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
