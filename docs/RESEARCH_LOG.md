@@ -269,7 +269,14 @@ nearly uncorrelated. Revisit the weights only with per-market real costs from th
 **Cost decision table (2026-12-02, `python -m quantlab.cost_decision`):** the robot's portfolio
 (ETF stand-ins, 2016-today) costed at 0.5-4 bp per round trip (+ the "assumed" 0.4 bp + 5% row),
 each through the prop check (2x) and the plan (2x, 1x after -4%, then 1x). Turns the fill report's
-"cost per round trip" straight into buy / don't buy. Results pending (user runs it; needs Alpaca).
+"cost per round trip" straight into buy / don't buy. Results (Sharpe; 2x pass/fail; plan funded in
+24 mo; plan net EUR): 0.5 bp 1.72, 96/2%, 90%, 10,548 | 1 bp 1.44, 90/4%, 82%, 8,032 | 1.5 bp 1.16,
+81/7%, 69%, 5,679 | 2 bp 0.88, 69/12%, 55%, 3,615 | 2.5 bp 0.61, 53/22%, 40%, 1,965 | 3 bp 0.33,
+38/33%, 27%, 791 | 4 bp -0.23, 14/57%, 10%, -479. "Assumed" (0.4 bp + 5%) = 0.94 ~ 1.9 bp.
+Each +0.5 bp costs ~0.28 Sharpe. **Decision rule (set before the fill report):** real cost per round
+trip <= 2 bp -> buy (plan as is); 2-2.5 bp -> buy only at the plan's size, no increase; > 2.5 bp ->
+don't buy (cut costs first: drop the dearest market / check slippage). Caveat: the table uses the
+ETF edge; FTMO's own GER40 edge looked smaller in 2026, so prefer the cautious side of the rule.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
