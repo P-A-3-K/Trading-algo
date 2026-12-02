@@ -211,6 +211,13 @@ after it). intraday_edges variants on top of the robot's rules (60m, skip FOMC),
 FIXED before seeing results: target 1R, target 2R, break-even at 1R, trailing stop 1R, stop at
 middle, out at 12:00, out at 14:00. Run: `python -m quantlab.intraday_edges --only "skip FOMC,exit"`.
 Adopt an exit only if it beats the baseline in BOTH A and B on the 3-market portfolio.
+Results (11 ETFs, full costs, portfolio Sharpe A | B; baseline 0.52 | 0.33, DD -18.1 | -13.7%):
+target 1R 0.58 | 0.49 (DD -17.5 | -9.2%), target 2R 0.62 | 0.37, break-even 1R 0.49 | 0.30,
+trailing 1R 0.47 | 0.08, stop at middle 0.05 | -0.09, out at 14:00 0.12 | -0.23, out at 12:00
+-0.24 | -0.90. Time exits are the worst: the edge is in holding to the close (late-day trend).
+Trailing / middle stop: stopped out by noise. Targets help: per market (A | B) EWG 0.88|1.00 ->
+1.07|1.18 (1R), GLD 0.18|0.50 -> 0.26|0.67 (1R), QQQ 0.48|0.18 -> 0.35|0.13 (1R) / 0.54|0.16 (2R).
+Caveat: best of 7 tried, modest gain. Next: 3-market portfolio run (EWG QQQ GLD) for target 1R/2R.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
