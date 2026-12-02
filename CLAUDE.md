@@ -1,7 +1,7 @@
 # QuantLab: notes for Claude
 
 Read **`docs/RESEARCH_LOG.md`** at the start of a session (and **`docs/AI_PLAN.md`** for the
-layered AI project): it is the project's memory (what was
+layered AI project, **`docs/FUTURES_LOG.md`** for the futures track): it is the project's memory (what was
 tested, the numbers, what failed and why, decisions, the open next step). Add to it whenever
 something meaningful is learned or decided, in the same session, and commit it.
 
@@ -30,6 +30,9 @@ something meaningful is learned or decided, in the same session, and commit it.
 - `quantlab/compare.py` CLI A/B backtests; `quantlab/scan.py` many-markets sweep.
 - `quantlab/edges.py` daily edge finder (FTMO markets), `quantlab/intraday_edges.py` (ETFs, Alpaca),
   `quantlab/ftmo_orb.py` ORB edge per trade vs FTMO's real cost per trade.
+- Two tracks, kept SEPARATE: CFD / FTMO (everything above and below, log: docs/RESEARCH_LOG.md) and
+  FUTURES (`quantlab/futures/`: contracts, Topstep rules, generic futures-prop comparison; log:
+  docs/FUTURES_LOG.md). Don't mix their code or notes.
 - `quantlab/live.py` Python live trader for MT5; `mql5/QuantLabORB.mq5` the same rules as an
   Expert Advisor (for MetaQuotes VPS), `quantlab/mql5.py` holiday calendar + install/compile.
 

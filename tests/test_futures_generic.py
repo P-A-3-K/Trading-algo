@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from quantlab import futures_prop as F
+from quantlab.futures import generic as F
 from quantlab import prop
 
 

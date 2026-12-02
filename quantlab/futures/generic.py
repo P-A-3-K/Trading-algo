@@ -1,7 +1,7 @@
 """FTMO (CFDs) vs a futures prop firm (exchange futures), for the robot's ORB portfolio.
 
-    python -m quantlab.futures_prop                   # both, 2016-today, ETF stand-ins
-    python -m quantlab.futures_prop --ftmo-cost 1.4   # FTMO at the fill report's real cost per round trip
+    python -m quantlab.futures.generic                   # both, 2016-today, ETF stand-ins
+    python -m quantlab.futures.generic --ftmo-cost 1.4   # FTMO at the fill report's real cost per round trip
 
 Futures prop firms (Topstep-, Apex-style) trade real exchange futures: Nasdaq 100 (MNQ, micro),
 gold (MGC, micro), DAX (FDXS, micro, on Eurex: most US futures firms do NOT offer it). Futures are
@@ -25,9 +25,9 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from . import download as dl
-from . import prop, strategies
-from .portfolio import equal_risk_weights
+from .. import download as dl
+from .. import prop, strategies
+from ..portfolio import equal_risk_weights
 
 ORB = ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True})
 FTMO_LEGS = {"EWG": 0.335, "QQQ": 0.256, "GLD": 0.408}
@@ -96,13 +96,13 @@ def levels(loader=None) -> dict:
 
 
 def flat_cost(rt_bp: float):
-    from .costs import CostModel
+    from ..costs import CostModel
     return CostModel(spread_bps=rt_bp / 2, extended_spread_bps=rt_bp / 2, slippage_range=0.0, impact=0.0,
                      bar_spread=False, swap_long_bps=0.0, swap_short_bps=0.0)
 
 
 def assumed_ftmo_cost():
-    from .costs import CostModel
+    from ..costs import CostModel
     return CostModel(spread_bps=0.4, extended_spread_bps=10.0, slippage_range=0.05, impact=0.1, account=10_000,
                      bar_spread=False)
 
@@ -117,7 +117,7 @@ def combine(daily: dict, weights: dict) -> prop.DailyResults:
 
 
 def run(loader=None, level_loader=None, ftmo_cost: float = None, sims: int = 2000, progress=print) -> dict:
-    from .backtest import simulate
+    from ..backtest import simulate
     loader = loader or (lambda t: dl.load_bars(t, "5m", "all"))
     runs = {}
     for etf in sorted({c.etf for c in CONTRACTS.values()} | set(FTMO_LEGS)):

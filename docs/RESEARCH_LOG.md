@@ -306,27 +306,8 @@ numbers: AUC 0.513, 2025+ 3.55 -> 3.04 -> 3.48 -> 3.58 (nothing). Our 3: AUC 0.5
 AI filter (0.54, higher-timeframe context) stays the only model with out-of-sample skill (shadow).
 **Idea search closed for now (2026-12-02):** exits (1R adopted), entries, second strategy (TOM,
 London breakout), narrative sizing, MiniRocket all tested. Next decision = the fill report.
-**Futures prop comparison (2026-12-02, built; results pending; `python -m quantlab.futures_prop`):**
-FTMO 2-Step 100K (plan 2x -> 1x, assumed costs or --ftmo-cost) vs typical futures one-step
-evaluations (50K/100K/150K: +6%, EOD trailing drawdown 4%/3%/3% that stops at the start balance,
-daily loss 2%, monthly fee $100/150/200, activation $100, 90% split; ILLUSTRATIVE), same ORB trades.
-Futures costs from contract specs at today's levels (2.5 ticks + typical micro commission $1.5 RT):
-MNQ 0.50 bp, MGC 1.09 bp, FDXS (micro DAX, Eurex; rarely offered) 1.56 bp vs FTMO ~1.0 / 1.05 /
-1.5 bp (+ slippage) -> futures are clearly cheaper only for Nasdaq. Portfolios: Nasdaq + gold (CME),
-and + micro-DAX; equal-risk weights. Also checks whole contracts: micro contracts are coarse
-(MNQ ~$55k, MGC ~$37k), so a 50K account can't hold the planned sizes (rounds to 0 or 2x too big).
-prop.simulate_plan got monthly_fee / activation_fee (FTMO results unchanged).
-Results (3-year journey, 2,000 futures; funded in 12 / 24 mo, evaluations, net, net bad 10%, funded
-lost): FTMO plan 24% / 58%, 1.1, EUR 4,029, -540, 0%. Futures Nasdaq + gold (CME): 100K 1.5x->0.75x
-85% / 98%, 4.1, 6,035, -494, 64% lost; 1.5x->0.5x 85% / 98%, 2.9, 3,977, -278, 23%; 150K 1.5x->0.75x
-9,491 (lost 64%), 1.5x->0.5x 6,284 (23%); 50K 1.5x->0.75x 2,947. With micro-DAX: 150K 1.5x->0.75x
-11,769, bad 10% +2,599. Why: one step to +6% (vs FTMO +10% then +5%) and cheaper Nasdaq -> funded
-3-4x faster; but the 3% trailing drawdown loses many funded accounts (re-bought). Contracts: 100K at
-0.75x needs MNQ 0.5 -> 1 (2x too big); only ~150K holds 1-1.5x in whole micros. Caveats: payout
-model optimistic for futures firms (consistency rules, payout caps / buffers not modelled), EOD
-trailing assumed (intraday trailing is harsher), rules/fees illustrative, needs a new robot (no
-MT5; firm must allow automation), micro-DAX rarely offered. Verdict: promising second track
-(futures 150K, Nasdaq + gold); FTMO stays the current path. Next: plug a specific firm's real rules.
+**Futures track (2026-12-02):** moved to its own log, docs/FUTURES_LOG.md (code: quantlab/futures/).
+This log stays the CFD / FTMO track.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
