@@ -308,6 +308,17 @@ AI filter (0.54, higher-timeframe context) stays the only model with out-of-samp
 London breakout), narrative sizing, MiniRocket all tested. Next decision = the fill report.
 **Futures track (2026-12-02):** moved to its own log, docs/FUTURES_LOG.md (code: quantlab/futures/).
 This log stays the CFD / FTMO track.
+**Limit-order entries (2026-12-02, built; results pending; `python -m quantlab.orb_limit`):** could
+limit orders cut costs? Estimate: entry half-spread (~0.35 bp) + entry slippage (~0.5 bp) = ~0.85 of
+the ~1.9 bp round trip; if trades stayed the same: ~1.0 bp -> return/yr 1x 3.8 -> ~5.9%, Sharpe 0.94
+-> ~1.44 (decision table). Risk: adverse selection (a limit at the edge fills only on a retest; the
+breakouts that run away are ORB's best). Own simulator (stop variant = the robot's ORB trades
+exactly, tested). FIXED: stop (today) vs hybrid 15m (limit at the edge 15 min after the break, else
+market at the next open, full cost) vs retest to 12:00 (limit only); limit fill = traded THROUGH by
+0.25 bp (break candle: only if it closes back through); fill candle touching the stop = stopped.
+Costs: stop/market 1.9 bp, limit 1.9 - 0.85. Plus the direct check: today's trades split into
+retested within 15 min vs ran away (gross edge). Stop-limit cap NOT tested: 5m candles can't see
+whether a fast break skips the cap (the fill report's per-fill slippage will size that).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
