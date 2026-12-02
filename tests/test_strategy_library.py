@@ -147,3 +147,35 @@ def test_orb_skips_and_marks_fomc_days():
     assert fomc in day(keep.trades) and fomc not in day(skip.trades)
     assert len(skip.trades) == len(keep.trades) - 1
     assert any(m.text.startswith("FOMC") for m in keep.marks)
+
+
+def _long_day(day):
+    """Range 99.9-100.1 (9:30-10:00), long break at 10:00 (entry 100.1, risk 0.2), then a run-up and fall."""
+    d = flat_day(day)
+    d.iloc[6] = [100.0, 100.15, 99.95, 100.12, 1.0]                 # 10:00 bar: breaks up
+    d.iloc[7:] = [[100.6, 100.65, 100.55, 100.6, 1.0]] * (len(d) - 7)
+    d.iloc[8] = [100.6, 100.7, 100.55, 100.6, 1.0]                  # best price 100.7 (3R)
+    d.iloc[12] = [100.6, 100.6, 100.0, 100.05, 1.0]                 # 10:30: falls back to 100.0
+    d.iloc[13:] = [[100.05, 100.1, 100.0, 100.05, 1.0]] * (len(d) - 13)
+    return d
+
+
+def test_orb_breakeven_trailing_and_time_exit():
+    ORB = strategies.get("OpeningRangeBreakout")
+    d = _long_day("2024-03-07")
+    plain = ORB(rr=0).run(d).trades[0]
+    assert plain.exit_reason == "end of day" and plain.exit_price == pytest.approx(100.05)
+    be = ORB(rr=0, breakeven_r=1).run(d).trades[0]                   # stop moved to 100.1 after the run-up
+    assert be.exit_reason == "stop" and be.exit_price == pytest.approx(100.1)
+    tr = ORB(rr=0, trail_r=1).run(d).trades[0]                       # stop 1R (0.2) behind the best 100.7
+    assert tr.exit_reason == "stop" and tr.exit_price == pytest.approx(100.5)
+    assert tr.exit_date.strftime("%H:%M") == "10:30"
+    calm = flat_day("2024-03-11")
+    calm.iloc[6] = [100.0, 100.15, 99.95, 100.12, 1.0]
+    calm.iloc[7:] = [[100.3, 100.35, 100.25, 100.3, 1.0]] * (len(calm) - 7)
+    t = ORB(rr=0, exit_time="12:00").run(calm).trades[0]
+    assert t.exit_reason == "time exit" and t.exit_date.strftime("%H:%M") == "11:55"
+    late = flat_day("2024-03-12")
+    late.iloc[60] = [100.0, 100.3, 99.95, 100.2, 1.0]                # breaks at 14:30: after "Exit by"
+    assert ORB(rr=0, exit_time="14:00").run(late).trades == []
+    assert len(ORB(rr=0).run(late).trades) == 1

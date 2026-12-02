@@ -3,6 +3,7 @@
     python -m quantlab.intraday_edges                 # SPY QQQ IWM DIA EWG EWJ GLD SLV USO FXE FXY
     python -m quantlab.intraday_edges SPY QQQ GLD     # only these
     python -m quantlab.intraday_edges --only ORB      # only strategies whose name contains "ORB"
+    python -m quantlab.intraday_edges --only "skip FOMC,exit"   # the robot's ORB vs the exit ideas
 
 Why ETFs: FTMO keeps only ~1 year of 5-minute history, Alpaca has 5-minute candles since 2016
 for ETFs that mirror FTMO's markets (SPY ~ US500, QQQ ~ US100, GLD ~ gold, EWG ~ GER40...).
@@ -26,6 +27,14 @@ STRATEGIES = {
     "ORB 30m": ("OpeningRangeBreakout", {"range_minutes": 30, "rr": 0.0}),
     "ORB 60m": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 0.0}),
     "ORB 60m skip FOMC": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 0.0, "skip_fomc": True}),
+    # Exit ideas on top of the robot's rules (60m, skip FOMC); textbook settings, fixed before testing
+    "ORB exit: target 1R": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True}),
+    "ORB exit: target 2R": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 2.0, "skip_fomc": True}),
+    "ORB exit: break-even at 1R": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 0.0, "skip_fomc": True, "breakeven_r": 1.0}),
+    "ORB exit: trailing stop 1R": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 0.0, "skip_fomc": True, "trail_r": 1.0}),
+    "ORB exit: stop at middle": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 0.0, "skip_fomc": True, "stop_at": "middle"}),
+    "ORB exit: out at 12:00": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 0.0, "skip_fomc": True, "exit_time": "12:00"}),
+    "ORB exit: out at 14:00": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 0.0, "skip_fomc": True, "exit_time": "14:00"}),
     "First/last half hour": ("IntradayMomentum", {}),
     "Late-day trend": ("IntradayMomentum", {"signal_from": "open", "signal_minutes": 300,
                                             "minutes_before_close": 60}),
@@ -59,8 +68,9 @@ def load_alpaca(ticker: str) -> pd.DataFrame:
 
 
 def run(symbols=None, loader=load_alpaca, progress=print, only: str = None):
-    """only: run just the strategies whose name contains this text (e.g. "ORB")."""
-    chosen = {k: v for k, v in STRATEGIES.items() if not only or only.lower() in k.lower()} or STRATEGIES
+    """only: run just the strategies whose name contains this text (e.g. "ORB"; several: "skip FOMC,exit")."""
+    terms = [t.strip().lower() for t in (only or "").split(",") if t.strip()]
+    chosen = {k: v for k, v in STRATEGIES.items() if not terms or any(t in k.lower() for t in terms)} or STRATEGIES
     return E.run(symbols, loader=loader, progress=progress, strategy_set=chosen, costs=cost_models(),
                  groups=GROUPS, a_start=A_START, unit="candles")
 

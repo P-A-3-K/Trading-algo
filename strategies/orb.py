@@ -6,6 +6,10 @@ Every trading day, regular hours only (9:30-16:00 New York):
     (short), at that level (a stop order); at the open of the bar if it gaps through.
   * Stop: the other side of the range, or its middle.
   * Target: entry +/- rr x the distance to the stop (0 = no target).
+  * Optional exits (R = the first distance from entry to stop): move the stop to the entry once
+    the trade is `breakeven_r` R in profit; trail the stop `trail_r` R behind the best price
+    since entry; or close at `exit_time` instead of the session close. Stop moves use only bars
+    that have finished (from the next bar on).
   * Exit at the stop / target, otherwise at the close of the last regular-hours bar.
   * One trade per day. If a bar touches both the entry and the stop, the stop is assumed
     (cautious). Size: risk `risk_pct` % of the account on the stop distance (max 100%).
@@ -54,6 +58,12 @@ class OpeningRangeBreakout(Strategy):
                              help="Yes: short a break below the range low. No: long breaks only."),
         "risk_pct": Param(1.0, 0.1, 10.0, "Risk per trade (% of account)", step=0.1,
                           help="Size so the stop loses about this % of the account (max 100% invested)."),
+        "breakeven_r": Param(0.0, 0.0, 5.0, "Stop to entry after (x risk, 0 = off)", step=0.25,
+                             help="Once the trade has been this many times its risk in profit, the stop moves to the entry price."),
+        "trail_r": Param(0.0, 0.0, 5.0, "Trailing stop (x risk, 0 = off)", step=0.25,
+                         help="The stop follows the best price since entry at this many times the first risk (it never moves back)."),
+        "exit_time": Param("close", choices=("close", "12:00", "13:00", "14:00", "15:00"), label="Exit by",
+                           help="Close the trade at this time on the session's clock instead of at the session close."),
         "skip_fomc": Param(False, label="Skip FOMC days",
                            help="Yes: no trade on scheduled FOMC decision days (US session only: the 14:00 New York "
                                 "decision lands inside the trade). FOMC days are marked on the chart either way."),
@@ -77,6 +87,7 @@ move. This strategy trades that **first break**, with a stop on the other side, 
 - **Opening range**: 15-60 minutes is typical. Needs candles shorter than the range: use 5m (or 15m for 30-60).
 - **Stop at middle**: tighter stop, so a bigger position at the same risk: more wins cut off by noise, bigger wins.
 - **RR**: 0 holds winners to the close (lets trend days run).
+- **Stop to entry / Trailing stop** (in multiples of the first risk) and **Exit by**: other ways to take profits; 0 / close = off.
 
 ## When it tends to work
 - Trend days in liquid index ETFs (SPY, QQQ, IWM) and big stocks.
@@ -106,6 +117,8 @@ move. This strategy trades that **first break**, with a stop on the other side, 
         in_range = regular & (minutes + step <= OPEN + self.range_minutes)     # bar ENDS within the range
         day = pd.factorize(pd.Index(local.date))[0]
         rr, risk_pct, shorts, mid = self.rr, self.risk_pct, self.allow_short, self.stop_at == "middle"
+        be_r, trail_r = float(self.breakeven_r), float(self.trail_r)
+        exit_min = CLOSE if self.exit_time == "close" else int(self.exit_time[:2]) * 60 + int(self.exit_time[3:])
 
         reg_idx = np.flatnonzero(regular)
         if not len(reg_idx):
@@ -133,6 +146,8 @@ move. This strategy trades that **first break**, with a stop on the other side, 
             trade = None
             for i in after:
                 rng_hi[i], rng_lo[i] = hi, lo
+                if trade is None and minutes[i] >= exit_min:
+                    break                                # no new trades after "Exit by"
                 if trade is None:
                     side = entry = None
                     up, down = h[i] > hi, shorts and l[i] < lo
@@ -150,10 +165,15 @@ move. This strategy trades that **first break**, with a stop on the other side, 
                             break                         # gapped past the stop already: no trade today
                         size = min(1.0, risk_pct / 100 / (risk / entry))
                         target = entry + side * rr * risk if rr > 0 else None
-                        trade = {"t": i, "side": side, "entry": entry, "stop": stop, "target": target, "size": size}
+                        trade = {"t": i, "side": side, "entry": entry, "stop": stop, "target": target, "size": size,
+                                 "risk": risk, "best": entry}
                         # the entry bar itself can also hit the stop (cautious)
                         if (side > 0 and l[i] <= stop) or (side < 0 and h[i] >= stop):
                             self._close(trade, idx, i, stop, "stop")
+                            trade = "done"
+                            continue
+                        if target is not None and ((side > 0 and h[i] >= target) or (side < 0 and l[i] <= target)):
+                            self._close(trade, idx, i, target, "target")
                             trade = "done"
                             continue
                 elif trade != "done":
@@ -172,6 +192,11 @@ move. This strategy trades that **first break**, with a stop on the other side, 
                         trade = "done"
                         continue
                 if isinstance(trade, dict):
+                    if exit_min < CLOSE and minutes[i] + step >= exit_min:      # the bar ending at "Exit by"
+                        self._close(trade, idx, i, c[i], "time exit")
+                        trade = "done"
+                        continue
+                    self._move_stop(trade, h[i], l[i], be_r, trail_r)
                     stop_line[i] = trade["stop"]
                     tgt_line[i] = trade["target"] if trade["target"] is not None else np.nan
             if isinstance(trade, dict):                  # flat at the close of the last regular bar
@@ -183,6 +208,19 @@ move. This strategy trades that **first break**, with a stop on the other side, 
                                stop=trade["stop"], target=trade["target"])
         self._lines(bars, rng_hi, rng_lo, stop_line, tgt_line)
         return None
+
+    @staticmethod
+    def _move_stop(trade, high, low, be_r, trail_r):
+        """After a finished bar: break-even and trailing stop (the stop only ever tightens)."""
+        side, entry, risk = trade["side"], trade["entry"], trade["risk"]
+        trade["best"] = max(trade["best"], high) if side > 0 else min(trade["best"], low)
+        new = trade["stop"]
+        if be_r > 0 and (trade["best"] - entry) * side >= be_r * risk:
+            new = max(new, entry) if side > 0 else min(new, entry)
+        if trail_r > 0:
+            t = trade["best"] - side * trail_r * risk
+            new = max(new, t) if side > 0 else min(new, t)
+        trade["stop"] = new
 
     def _close(self, trade, idx, i, price, why):
         self.trade(idx[trade["t"]], trade["entry"], trade["side"], trade["size"], idx[i], price,

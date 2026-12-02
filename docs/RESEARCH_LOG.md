@@ -205,6 +205,12 @@ and side from QQQ/EWG/GLD, appended once per day to data/live/orb_shadow.csv; sc
 server via orb_shadow_today.bat at 16:55 CET), `report` (verdicts vs the robots' real MT5 trades:
 take vs skip). Robots unchanged. Set up on the server 2026-12-01 (trained, daily task created);
 first report after ~60 robot trades.
+**ORB exit test (2026-12-02, built; results pending):** ORB got `breakeven_r`, `trail_r` (both in
+multiples of the first risk; stop moves only after a finished bar) and `exit_time` (no new entries
+after it). intraday_edges variants on top of the robot's rules (60m, skip FOMC), textbook settings
+FIXED before seeing results: target 1R, target 2R, break-even at 1R, trailing stop 1R, stop at
+middle, out at 12:00, out at 14:00. Run: `python -m quantlab.intraday_edges --only "skip FOMC,exit"`.
+Adopt an exit only if it beats the baseline in BOTH A and B on the 3-market portfolio.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
