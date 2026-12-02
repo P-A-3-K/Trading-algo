@@ -298,6 +298,14 @@ its own window; no look-ahead, tested). MiniRocket in numpy (84 kernels, 5 spaci
 lines = 2,520 features) + ridge; vs a SIMPLE ridge on 8 plain window numbers. FIXED: train 2017-24,
 judge 2025+, win = gross > 2 bp; AUC + edge kept at best 80/60/40% (cut-offs from training). Lives
 only if MiniRocket clearly beats the simple model AND the AI filter's ~0.54 on 2025+.
+Results (11 ETFs, ~24k trades): MiniRocket AUC 2025+ 0.496 (coin flip); edge per trade kept
+all -> 80 -> 60 -> 40%: TRAINING years 3.02 -> 5.66 -> 7.97 -> 9.93 bp, but 2025+ 3.55 -> 2.58 ->
+1.47 -> 1.75 (WORSE than taking all) = textbook overfitting (it memorised 2017-24 noise). Simple 8
+numbers: AUC 0.513, 2025+ 3.55 -> 3.04 -> 3.48 -> 3.58 (nothing). Our 3: AUC 0.517 / 0.515, noisy.
+-> NO. Short-term chart shapes before 10:30 carry no usable information about ORB outcomes. The
+AI filter (0.54, higher-timeframe context) stays the only model with out-of-sample skill (shadow).
+**Idea search closed for now (2026-12-02):** exits (1R adopted), entries, second strategy (TOM,
+London breakout), narrative sizing, MiniRocket all tested. Next decision = the fill report.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
