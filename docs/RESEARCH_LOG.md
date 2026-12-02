@@ -316,6 +316,17 @@ MNQ 0.50 bp, MGC 1.09 bp, FDXS (micro DAX, Eurex; rarely offered) 1.56 bp vs FTM
 and + micro-DAX; equal-risk weights. Also checks whole contracts: micro contracts are coarse
 (MNQ ~$55k, MGC ~$37k), so a 50K account can't hold the planned sizes (rounds to 0 or 2x too big).
 prop.simulate_plan got monthly_fee / activation_fee (FTMO results unchanged).
+Results (3-year journey, 2,000 futures; funded in 12 / 24 mo, evaluations, net, net bad 10%, funded
+lost): FTMO plan 24% / 58%, 1.1, EUR 4,029, -540, 0%. Futures Nasdaq + gold (CME): 100K 1.5x->0.75x
+85% / 98%, 4.1, 6,035, -494, 64% lost; 1.5x->0.5x 85% / 98%, 2.9, 3,977, -278, 23%; 150K 1.5x->0.75x
+9,491 (lost 64%), 1.5x->0.5x 6,284 (23%); 50K 1.5x->0.75x 2,947. With micro-DAX: 150K 1.5x->0.75x
+11,769, bad 10% +2,599. Why: one step to +6% (vs FTMO +10% then +5%) and cheaper Nasdaq -> funded
+3-4x faster; but the 3% trailing drawdown loses many funded accounts (re-bought). Contracts: 100K at
+0.75x needs MNQ 0.5 -> 1 (2x too big); only ~150K holds 1-1.5x in whole micros. Caveats: payout
+model optimistic for futures firms (consistency rules, payout caps / buffers not modelled), EOD
+trailing assumed (intraday trailing is harsher), rules/fees illustrative, needs a new robot (no
+MT5; firm must allow automation), micro-DAX rarely offered. Verdict: promising second track
+(futures 150K, Nasdaq + gold); FTMO stays the current path. Next: plug a specific firm's real rules.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
