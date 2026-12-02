@@ -266,6 +266,10 @@ intraday edge must be several bp per trade; FX breakouts make ~1 bp.
 ETF backtest (Sharpe 1.05 vs portfolio 0.94), but picking the best leg in hindsight is selection
 bias, EWG overstates GER40 (FTMO's own GER40 gross edge 1.20 bp vs EWG 3.73 bp), and the legs are
 nearly uncorrelated. Revisit the weights only with per-market real costs from the fill report.
+**Cost decision table (2026-12-02, `python -m quantlab.cost_decision`):** the robot's portfolio
+(ETF stand-ins, 2016-today) costed at 0.5-4 bp per round trip (+ the "assumed" 0.4 bp + 5% row),
+each through the prop check (2x) and the plan (2x, 1x after -4%, then 1x). Turns the fill report's
+"cost per round trip" straight into buy / don't buy. Results pending (user runs it; needs Alpaca).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
