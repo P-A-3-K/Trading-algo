@@ -332,6 +332,15 @@ minutes after the entry candle; hit -> out near break-even. FIXED: today vs rete
 stop all day (reference). Same simulator ("today" = robot trades, tested); cost 1.9 bp every trade.
 Expectation: small or negative (break-even / middle stop failed before; the retested group's -1.4
 bp average includes later winners that the exit would cut).
+Version 1 results looked too good (our 3: Sharpe 0.89 | 1.17 -> 3.01 | 2.63, all-day edge stop 3.90 |
+3.57; 35-50%/yr at 10% vol; win rate 10-18%; gross edge 3.6 -> 4.4 bp) and were FLAWED: the edge
+stop sat 0.25 bp from the entry, INSIDE FTMO's spread (US100 ~0.5 bp, gold ~0.9 bp: it would trigger
+at once on a CFD; ETF trade prices can't show bid/ask), and the entry candle was judged in the
+optimistic direction (only a close back through counted). The 10%-vol scaling also hid big leverage
+(~90% of trades end near 0). Version 2 (FIXED before rerunning): edge stop 1 bp and 2 bp beyond the
+edge, placed at the entry candle's close (close already through -> out at the next open), 15 min;
+reference all-day 1 bp; adds "x today's size" (leverage behind the 10%-vol scaling). Lesson: tight
+stops on candle data need a bid/ask buffer and a pessimistic intrabar rule.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
