@@ -393,6 +393,10 @@ good year gives a positive "bad 10%" - use the ETF version for probabilities.
 **Candidate plan (pending the full fill report): 3x challenge -> 1x funded** (robust at 1 and 1.5 bp);
 2x funded only later, after a banked buffer. Trigger: real cost <= ~1.5 bp -> 3x -> 1x; higher ->
 rerun the comparison at the real cost.
+**Buffer plan (2026-12-03, built; results pending; `python -m quantlab.plan_buffer`):** funded at 1x with
+NO payouts until the account is +5% (or +10%), then 2x while that buffer is held (1x below it), paying
+out only the profit above the buffer each month. vs 3x -> 1x, 3x -> 2x, 2x cushion -> 1x; at 1 and
+1.5 bp; ETF stand-ins 2016-today. prop.Plan got boost_size / boost_buffer (default off: unchanged).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

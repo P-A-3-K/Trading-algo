@@ -224,6 +224,8 @@ class Plan:
     funded_size: float = 1.0
     cushion_size: float = None      # step down to this size in the challenge ...
     cushion_dd: float = 0.04        # ... while equity is this far below the phase's start
+    boost_size: float = None        # funded: trade this size while the account holds a buffer ...
+    boost_buffer: float = 0.05      # ... of this much profit, which is never paid out (no payouts below it)
 
 
 DEFAULT_PLANS = [
@@ -264,6 +266,9 @@ def simulate_plan(ret: np.ndarray, low: np.ndarray, rules: Rules, plan: Plan, da
         size = np.where(in_ch, plan.challenge_size, plan.funded_size)
         if plan.cushion_size is not None:
             size = np.where(in_ch & (eq <= 1 - plan.cushion_dd), plan.cushion_size, size)
+        keep = 1.0 + (plan.boost_buffer if plan.boost_size is not None else 0.0)   # funded: never paid out
+        if plan.boost_size is not None:
+            size = np.where(~in_ch & (eq >= keep), plan.boost_size, size)
         r = np.maximum(size * ret[:, t], -0.999999)
         lo = np.minimum(np.maximum(size * low[:, t], -0.999999), 0.0)
         start = eq
@@ -283,15 +288,15 @@ def simulate_plan(ret: np.ndarray, low: np.ndarray, rules: Rules, plan: Plan, da
         passed = in_ch & ~broke & (eq >= 1 + target) & (n_days >= max(rules.min_days, 1))
         # Funded: monthly payout of the profit (account resets to its start)
         fund = phase == 3
-        pay_now = fund & ~broke & (n_days % payout_days == 0) & (eq > 1)
+        pay_now = fund & ~broke & (n_days % payout_days == 0) & (eq > keep)
         if pay_now.any():
-            paid += np.where(pay_now, (eq - 1) * account * split, 0.0)
+            paid += np.where(pay_now, (eq - keep) * account * split, 0.0)
             if refund:
                 give = pay_now & ~refunded
                 paid += np.where(give, fee, 0.0)
                 refunded |= give
-            eq = np.where(pay_now, 1.0, eq)
-            peak = np.where(pay_now, 1.0, peak)
+            eq = np.where(pay_now, keep, eq)
+            peak = np.where(pay_now, keep, peak)
         # Failures: a challenge is bought again; a lost funded account too
         fail = (in_ch & (broke | timeout)) | (fund & broke)
         lost |= fund & broke
