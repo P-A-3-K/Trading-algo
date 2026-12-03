@@ -347,6 +347,13 @@ Sharpe our 3: today 0.89 | 1.17 -> 0.69 | -0.06 (1 bp), 0.43 | -0.03 (2 bp); all
 The version-1 "Sharpe 3-4" was entirely the artifact (stop inside the spread + optimistic entry
 candle). With realistic fills the exit cuts too many of the runaway winners, which wobble back a
 bp or two before running. ORB exit/entry search closed again; next = fill report.
+**Early live fills (2026-12-03, server robots, first days; small sample):** cost so far per round
+trip (spread both ways + entry slippage + commission): GER40 ~0.65 bp (spread 0.66, slip -0.01),
+US100 ~0.23 bp (spread 0.54, slip -0.31: favourable, luck), XAUUSD ~1.24 bp (spread 0.96, slip
++0.14, commission +0.14) vs assumed 0.96 / 1.05 / 1.53. Weighted by the robot's weights ~0.8 bp vs
+~1.2 assumed by ftmo_orb (and ~1.9 in the "assumed" Portfolio-page setting). Exit slippage (stop
+losses) not yet in. Decision table at ~0.8-1.0 bp: Sharpe ~1.45-1.55, 1x ~6-6.4%/yr, 2x pass ~90-93%
+/ fail ~3-4%, plan net ~EUR 8,000-9,100. Too early to decide (rule: full report, ~2 weeks).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
