@@ -397,6 +397,10 @@ rerun the comparison at the real cost.
 NO payouts until the account is +5% (or +10%), then 2x while that buffer is held (1x below it), paying
 out only the profit above the buffer each month. vs 3x -> 1x, 3x -> 2x, 2x cushion -> 1x; at 1 and
 1.5 bp; ETF stand-ins 2016-today. prop.Plan got boost_size / boost_buffer (default off: unchanged).
+First run: buffer rows identical to 3x -> 1x = BUG (prop.plans rebuilt each Plan and dropped the new
+fields); fixed with dataclasses.replace + a regression test through prop.plans. Same run's other rows
+are valid: 1 bp: 3x -> 1x net 10,292, bad 10% +3,680, lost 0%; 3x -> 2x 20,525, +7,274, lost 11%;
+1.5 bp: 3x -> 1x 7,942, +1,668, 1%; 3x -> 2x 15,851, +3,184, 16%. Buffer results: rerun pending.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

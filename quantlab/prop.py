@@ -21,7 +21,7 @@ Big caveat: the futures are built from the past. If the past had a strong trend
 (gold 2008-2026), the futures assume more of it.
 """
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -338,8 +338,8 @@ def plans(returns, rules: Rules = None, plan_list=None, months: int = 36, sims: 
     safe = safe_size(returns, rules)
     rows = []
     for p in plan_list:
-        p = Plan(p.label, p.challenge_size if p.challenge_size is not None else (safe or 0.1),
-                 p.funded_size if p.funded_size is not None else (safe or 0.1), p.cushion_size, p.cushion_dd)
+        p = replace(p, challenge_size=p.challenge_size if p.challenge_size is not None else (safe or 0.1),
+                    funded_size=p.funded_size if p.funded_size is not None else (safe or 0.1))
         funded_at, attempts, fees, paid, lost = simulate_plan(R, L, rules, p, days, fee, account, split, refund,
                                                               monthly_fee=monthly_fee, activation_fee=activation_fee)
         got = funded_at >= 0

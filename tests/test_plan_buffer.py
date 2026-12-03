@@ -41,3 +41,14 @@ def test_table_shape():
     src = prop.DailyResults(ret, ret.clip(upper=0))
     t = B.table({"1 bp per round trip": src}, sims=100)
     assert len(t) == len(B.PLANS) and "kept" in B.show(t)
+
+
+def test_plans_keep_the_buffer_settings():
+    """The bug of 2026-12-03: prop.plans() rebuilt each Plan and dropped boost_size / boost_buffer."""
+    rng = np.random.default_rng(3)
+    idx = pd.bdate_range("2016-01-04", periods=1500)
+    ret = pd.Series(rng.normal(0.0006, 0.003, 1500), index=idx)
+    src = prop.DailyResults(ret, ret.clip(upper=0))
+    rows = prop.plans(src, plan_list=B.PLANS[:3], sims=200)["rows"]
+    plain, direct, buf = (r["payouts"] for r in rows)
+    assert plain < buf < direct
