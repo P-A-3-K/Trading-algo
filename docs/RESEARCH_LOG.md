@@ -382,6 +382,17 @@ US100 ~0.23 bp (spread 0.54, slip -0.31: favourable, luck), XAUUSD ~1.24 bp (spr
 ~1.2 assumed by ftmo_orb (and ~1.9 in the "assumed" Portfolio-page setting). Exit slippage (stop
 losses) not yet in. Decision table at ~0.8-1.0 bp: Sharpe ~1.45-1.55, 1x ~6-6.4%/yr, 2x pass ~90-93%
 / fail ~3-4%, plan net ~EUR 8,000-9,100. Too early to decide (rule: full report, ~2 weeks).
+**Plan comparison at measured-like costs (2026-12-03, Portfolio page, ETF stand-ins 2016-2026, custom
+spread 0.5 = 1 bp round trip, slippage 0, impact 0):** Sharpe 1.44, 5.8%/yr at 1x, DD -5.6% (matches
+the decision table). Plans (funded <=12 / <=24 mo, net, bad 10%): 2x (1x after -4%) -> 1x 40% / 81%,
+EUR 8,016, +556; 3x -> 1x 71% / 96%, 10,292, +3,680 (3x challenge pass 87% / fail 13%).
+Stress test at 1.5 bp (spread 0.75): 2x cushion -> 1x 30% / 69%, 5,684, -540; **3x -> 1x 61% / 91%,
+7,942, +1,668, funded lost 1%**; 3x cushion -> 2x 49% / 75%, 13,292, -540 ... +27,815, funded lost 14%
+(2x history DD -12.3% > FTMO's 10%). MT5-ticker runs cover 2026 only (289 days): bootstrap from one
+good year gives a positive "bad 10%" - use the ETF version for probabilities.
+**Candidate plan (pending the full fill report): 3x challenge -> 1x funded** (robust at 1 and 1.5 bp);
+2x funded only later, after a banked buffer. Trigger: real cost <= ~1.5 bp -> 3x -> 1x; higher ->
+rerun the comparison at the real cost.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
