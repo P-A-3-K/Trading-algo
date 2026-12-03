@@ -518,6 +518,7 @@ sizing and the 15:58 flatten all verified in the journal.
 
 ## How to run things (user's PC, PowerShell, in the repo folder)
 - Update: `git pull`. App: `.\start.bat` (PowerShell needs the `.\`; or double-click it).
+  Close any running QuantLab window first: otherwise the old app keeps port 8000 and new pages say "Not found".
 - MT5 data: `.venv\Scripts\python -m quantlab.mt5 download US100.cash` (MT5 open, logged in).
 - A/B test: `.venv\Scripts\python -m quantlab.compare MT5:US100.cash 5m "OpeningRangeBreakout rr=0" --from 2026-01-01`
 - ORB in-play test: `.venv\Scripts\python -m quantlab.orb_inplay [--cost 1]`
