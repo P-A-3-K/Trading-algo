@@ -401,6 +401,10 @@ First run: buffer rows identical to 3x -> 1x = BUG (prop.plans rebuilt each Plan
 fields); fixed with dataclasses.replace + a regression test through prop.plans. Same run's other rows
 are valid: 1 bp: 3x -> 1x net 10,292, bad 10% +3,680, lost 0%; 3x -> 2x 20,525, +7,274, lost 11%;
 1.5 bp: 3x -> 1x 7,942, +1,668, 1%; 3x -> 2x 15,851, +3,184, 16%. Buffer results: rerun pending.
+Buffer results (fixed): 1 bp: +5% kept net 8,918 (bad 10% -540, lost 0%), +10% kept 4,975; 1.5 bp:
++5% 5,852, +10% 2,609 - below 3x -> 1x, partly because the kept buffer counted as 0 at the 3-year
+horizon. Added "unpaid at end" / "net + unpaid" (profit still in the funded account, after split).
+Rerun pending. Note: buffer plans never lose a funded account (0-1%, like 3x -> 1x).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

@@ -312,7 +312,9 @@ def simulate_plan(ret: np.ndarray, low: np.ndarray, rules: Rules, plan: Plan, da
         eq = np.where(reset, 1.0, eq)
         peak = np.where(reset, 1.0, peak)
         n_days = np.where(reset, 0, n_days)
-    return funded_at, attempts, fees, paid, lost
+    # profit still in a funded account at the end (e.g. a kept buffer): yours if you withdrew it later
+    unpaid = np.where((phase == 3) & (eq > 1), (eq - 1) * account * split, 0.0)
+    return funded_at, attempts, fees, paid, lost, unpaid
 
 
 def plans(returns, rules: Rules = None, plan_list=None, months: int = 36, sims: int = 2000,
@@ -340,7 +342,7 @@ def plans(returns, rules: Rules = None, plan_list=None, months: int = 36, sims: 
     for p in plan_list:
         p = replace(p, challenge_size=p.challenge_size if p.challenge_size is not None else (safe or 0.1),
                     funded_size=p.funded_size if p.funded_size is not None else (safe or 0.1))
-        funded_at, attempts, fees, paid, lost = simulate_plan(R, L, rules, p, days, fee, account, split, refund,
+        funded_at, attempts, fees, paid, lost, unpaid = simulate_plan(R, L, rules, p, days, fee, account, split, refund,
                                                               monthly_fee=monthly_fee, activation_fee=activation_fee)
         got = funded_at >= 0
         within = lambda m: float((got & (funded_at < m * 21)).mean())
@@ -353,6 +355,7 @@ def plans(returns, rules: Rules = None, plan_list=None, months: int = 36, sims: 
             "payouts": float(paid.mean()), "net": float((paid - fees).mean()),
             "net_p10": float(np.percentile(paid - fees, 10)), "net_p90": float(np.percentile(paid - fees, 90)),
             "lost_funded": float(lost.mean()),
+            "unpaid_end": float(unpaid.mean()), "net_with_unpaid": float((paid + unpaid - fees).mean()),
         })
     return {"rules": asdict(rules), "describe": rules.describe(), "rows": rows, "safe": safe,
             "months": months, "sims": sims, "fee": fee, "account": account, "split": split,

@@ -11,7 +11,9 @@ Plans (FTMO 2-Step 100K, EUR 540 refunded with the first payout, 80% split, mont
   * 3x -> 1x, 2x after +10% kept   the same with a 10% buffer
   * 2x (1x after -4%) -> 1x        the original plan, for reference
 The buffer is unpaid profit: it widens the distance to FTMO's 10% max-loss line (to 15% / 20%),
-but it is lost with the account. At 1 bp and 1.5 bp per round trip (the measured cost so far and
+but it is lost with the account. "unpaid at end" = profit still in the funded account after the
+3 years (mostly the kept buffer; yours if withdrawn later, after the 80% split); "net + unpaid"
+adds it so buffer plans aren't penalised for the simulation stopping. At 1 bp and 1.5 bp per round trip (the measured cost so far and
 a stress test). Same simulation as the Portfolio page (2,000 futures, 36 months, 10-day blocks).
 """
 import sys
@@ -62,7 +64,8 @@ def table(srcs: dict, sims: int = 2000) -> pd.DataFrame:
             rows.append({"cost": name.replace(" per round trip", ""), "plan": r["label"],
                          "funded 12 mo": r["funded_12"], "funded 24 mo": r["funded_24"],
                          "challenges": r["attempts"], "payouts EUR": r["payouts"], "net EUR": r["net"],
-                         "net bad 10%": r["net_p10"], "net good 10%": r["net_p90"], "funded lost": r["lost_funded"]})
+                         "net bad 10%": r["net_p10"], "net good 10%": r["net_p90"], "funded lost": r["lost_funded"],
+                         "unpaid at end": r["unpaid_end"], "net + unpaid": r["net_with_unpaid"]})
     return pd.DataFrame(rows).set_index(["cost", "plan"])
 
 
