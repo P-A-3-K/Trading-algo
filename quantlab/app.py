@@ -642,6 +642,7 @@ class Handler(BaseHTTPRequestHandler):
                   "/api/prop/plan": self.api_prop_plan, "/api/portfolio/plan": self.api_portfolio_plan,
                   "/portfolio": self.portfolio_page, "/api/portfolio": self.api_portfolio,
                   "/api/portfolio/prop": self.api_portfolio_prop,
+                  "/robots": self.robots_page, "/api/robots": self.api_robots,
                   "/favicon.ico": self.no_content}
         handler = routes.get(url.path)
         if handler is None:
@@ -754,6 +755,19 @@ class Handler(BaseHTTPRequestHandler):
             "/*__DATA__*/null", json.dumps(payload, separators=(",", ":")).replace("</", "<\\/")
         ).replace("/*__LIBRARY__*/", library)
         self.send(HTTPStatus.OK, chart.PAGE.format(body=page), "text/html; charset=utf-8")
+
+    def robots_page(self, query):
+        page = (chart.WEB / "robots.html").read_text(encoding="utf-8")
+        self.send(HTTPStatus.OK, chart.PAGE.format(body=page), "text/html; charset=utf-8")
+
+    def api_robots(self, query):
+        """Live snapshot of the demo robots (read-only; MT5 must be open on this computer)."""
+        from . import robots
+        start = float(query["start"]) if query.get("start") else None
+        if start is not None and not start > 0:
+            raise ValueError("Starting balance must be a positive number.")
+        days = min(max(int(query.get("days") or 90), 1), 3650)
+        self.send_json(robots.snapshot(start=start, days=days))
 
     def api_portfolio(self, query):
         self.send_json(portfolio_payload(query))

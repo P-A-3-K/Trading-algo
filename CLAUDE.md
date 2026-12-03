@@ -33,6 +33,7 @@ something meaningful is learned or decided, in the same session, and commit it.
 - Two tracks, kept SEPARATE: CFD / FTMO (everything above and below, log: docs/RESEARCH_LOG.md) and
   FUTURES (`quantlab/futures/`: contracts, Topstep rules, generic futures-prop comparison; log:
   docs/FUTURES_LOG.md). Don't mix their code or notes.
+- `quantlab/robots.py` + `web/robots.html`: read-only live dashboard of the demo robots (page /robots).
 - `quantlab/live.py` Python live trader for MT5; `mql5/QuantLabORB.mq5` the same rules as an
   Expert Advisor (for MetaQuotes VPS), `quantlab/mql5.py` holiday calendar + install/compile.
 

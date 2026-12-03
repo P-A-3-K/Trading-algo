@@ -40,6 +40,12 @@ First trading day on the server: 2026-12-01.
 3. After ~2 months (~120 trades): if real costs are at or below the "2% slippage" level, rerun
    the prop check / challenge plan on the 3-market portfolio and decide on the challenge.
 
+**Side projects while the demo runs (2026-12-03):** 1) robot dashboard, 2) trade journal / day
+replay, 3) learning module, in that order. 1) done: page /robots (`quantlab/robots.py`): equity vs
+FTMO max loss (10% of start) and daily loss (5% of start below the balance at midnight Prague), the
+robot's guards and cushion, balance curve, real cost per round trip vs the 2 / 2.5 bp rule, open
+positions, profit per day, closed trades, shadow filter verdicts vs real trades. Starting balance =
+the first deposit unless typed in. MT5 deal times are the broker clock (NY + 7 h): converted.
 **Infrastructure that is ready:** MT5 data + costs, edge finders, prop simulation, live Python
 trader, MQL5 EA (compiled OK on the user's PC, verified in Strategy Tester, matches QuantLab).
 
@@ -501,6 +507,8 @@ sizing and the 15:58 flatten all verified in the journal.
 - Narrative test (sweep + fast flip): `.venv\Scripts\python -m quantlab.narrative [--ltf 15m --htf 4h]`
 - Leg events (50% retracement outcomes): `.venv\Scripts\python -m quantlab.leg_events [--leg 1h --context 1d]`
 - Fill report (real slippage of the robot's trades): `.venv\Scripts\python -m quantlab.fills [--days 30]`
+- Robot dashboard (live, read-only): `start.bat` on the server, then http://127.0.0.1:8000/robots
+  (or `.venv\Scripts\python -m quantlab.robots` as text)
 - Edge finders: `python -m quantlab.edges`, `python -m quantlab.intraday_edges [--only ORB]`,
   `python -m quantlab.ftmo_orb`.
 - EA: `.venv\Scripts\python -m quantlab.mql5 install` (copies + compiles into MT5).
