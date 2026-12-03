@@ -642,6 +642,9 @@ class Handler(BaseHTTPRequestHandler):
                   "/api/prop/plan": self.api_prop_plan, "/api/portfolio/plan": self.api_portfolio_plan,
                   "/portfolio": self.portfolio_page, "/api/portfolio": self.api_portfolio,
                   "/api/portfolio/prop": self.api_portfolio_prop,
+                  "/robots": self.robots_page, "/api/robots": self.api_robots,
+                  "/journal": self.journal_page, "/api/journal": self.api_journal,
+                  "/api/journal/day": self.api_journal_day, "/learn": self.learn_page,
                   "/favicon.ico": self.no_content}
         handler = routes.get(url.path)
         if handler is None:
@@ -662,6 +665,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         from urllib.parse import parse_qs as parse_form
         from . import alpaca
+        if urlparse(self.path).path == "/api/journal/note":
+            return self.api_journal_note()
         if urlparse(self.path).path != "/settings":
             return self.send_text(HTTPStatus.NOT_FOUND, "Not found")
         if not self.is_local():
@@ -753,6 +758,56 @@ class Handler(BaseHTTPRequestHandler):
         page = (chart.WEB / "portfolio.html").read_text(encoding="utf-8").replace(
             "/*__DATA__*/null", json.dumps(payload, separators=(",", ":")).replace("</", "<\\/")
         ).replace("/*__LIBRARY__*/", library)
+        self.send(HTTPStatus.OK, chart.PAGE.format(body=page), "text/html; charset=utf-8")
+
+    def robots_page(self, query):
+        page = (chart.WEB / "robots.html").read_text(encoding="utf-8")
+        self.send(HTTPStatus.OK, chart.PAGE.format(body=page), "text/html; charset=utf-8")
+
+    def api_robots(self, query):
+        """Live snapshot of the demo robots (read-only; MT5 must be open on this computer)."""
+        from . import robots
+        start = float(query["start"]) if query.get("start") else None
+        if start is not None and not start > 0:
+            raise ValueError("Starting balance must be a positive number.")
+        days = min(max(int(query.get("days") or 90), 1), 3650)
+        self.send_json(robots.snapshot(start=start, days=days))
+
+    def journal_page(self, query):
+        library = (chart.WEB / "vendor" / "lightweight-charts.standalone.production.js").read_text(encoding="utf-8")
+        page = (chart.WEB / "journal.html").read_text(encoding="utf-8").replace("/*__LIBRARY__*/", library)
+        self.send(HTTPStatus.OK, chart.PAGE.format(body=page), "text/html; charset=utf-8")
+
+    def api_journal(self, query):
+        """The robot's trades per day + your notes (MT5 if open, else the saved copy)."""
+        from . import journal
+        self.send_json(journal.overview())
+
+    def api_journal_day(self, query):
+        """One market-day: candles, opening range, the backtest's trade, the robot's real trades."""
+        from . import journal
+        ticker, day = query.get("ticker") or "", query.get("day") or ""
+        if not ticker or not day:
+            raise ValueError("Pick a market and a day.")
+        self.send_json(journal.day_payload(ticker, day))
+
+    def api_journal_note(self):
+        """Save a journal note (only from the computer running QuantLab)."""
+        from . import journal
+        if not self.is_local():
+            return self.send_json({"error": "Notes can only be changed on the computer running QuantLab."},
+                                  HTTPStatus.FORBIDDEN)
+        length = min(int(self.headers.get("Content-Length") or 0), 20_000)
+        try:
+            body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+            note = journal.save_note(body.get("day", ""), body.get("symbol", ""), body.get("text", ""),
+                                     body.get("tags") or ())
+        except (ValueError, TypeError, AttributeError) as e:
+            return self.send_json({"error": str(e)}, HTTPStatus.BAD_REQUEST)
+        self.send_json({"ok": True, "note": note})
+
+    def learn_page(self, query):
+        page = (chart.WEB / "learn.html").read_text(encoding="utf-8")
         self.send(HTTPStatus.OK, chart.PAGE.format(body=page), "text/html; charset=utf-8")
 
     def api_portfolio(self, query):

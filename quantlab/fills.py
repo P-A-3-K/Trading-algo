@@ -97,7 +97,8 @@ def summary(trips: pd.DataFrame, half_spreads: dict, assumed: dict = None) -> pd
         stops = t[t["exit by"] == "stop loss"]
         others = t[t["exit by"] != "stop loss"]
         slip_in, slip_out = t["entry slip bp"].mean(), t["exit slip bp"].mean()
-        total = 2 * half + slip_in + slip_out + (comm if comm == comm else 0.0)
+        nz = lambda v: v if v == v else 0.0      # market closes have no asked price: slippage unmeasurable
+        total = 2 * half + nz(slip_in) + nz(slip_out) + nz(comm)
         rows.append({"symbol": sym, "trades": len(t), "half spread bp": half,
                      "entry slip bp": slip_in, "worst entry slip bp": t["entry slip bp"].max(),
                      "exit slip at stop bp": stops["exit slip bp"].mean() if len(stops) else np.nan,

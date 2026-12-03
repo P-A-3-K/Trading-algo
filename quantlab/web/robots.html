@@ -1,0 +1,394 @@
+<title>QuantLab Robots</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Robot dashboard: account vs FTMO limits, balance curve, real costs vs the decision rule, shadow AI filter. */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --fg: #15191f; --muted: #5d6673; --line: #dfe3e8;
+  --grid: #eceff3; --up: #12855f; --down: #c8423b; --accent: #2f5fd0; --warn: #a86200; --empty: #eceff3;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1216; --panel: #151a20; --fg: #e6e9ee; --muted: #8b95a3; --line: #262d36;
+  --grid: #1c2229; --up: #2fbf8a; --down: #ef6a61; --accent: #7aa2ff; --warn: #f0a63a; --empty: #1c2229; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1216; --panel: #151a20; --fg: #e6e9ee; --muted: #8b95a3; --line: #262d36;
+  --grid: #1c2229; --up: #2fbf8a; --down: #ef6a61; --accent: #7aa2ff; --warn: #f0a63a; --empty: #1c2229; color-scheme: dark; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
+.wrap { box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; max-width: 1400px; margin: 0 auto;
+  padding-block: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { margin: 0; font: 600 22px/1.2 var(--sans); }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--sans); }
+h1 small, h2 small { font: 400 13px var(--sans); color: var(--muted); margin-left: 6px; }
+a { color: var(--accent); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.brand { font: 600 15px/1 var(--sans); letter-spacing: .02em; }
+.navlink { font: 500 13px/1 var(--mono); }
+.desc { color: var(--muted); font-size: 13px; margin: 6px 0 0; max-width: 90ch; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin-top: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field > span { font: 500 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+input, select { font: 500 14px/1.2 var(--mono); color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; width: 9em; }
+button { font: 500 13px/1 var(--mono); color: var(--muted); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; cursor: pointer; }
+button:hover { color: var(--fg); }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.updated { font: 400 12px var(--mono); color: var(--muted); }
+[hidden] { display: none !important; }
+.notice { border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 8px; background: var(--panel);
+  padding: 10px 14px; font-size: 13px; }
+.notice code { font-family: var(--mono); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; }
+@media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+
+/* Stat tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.tile .lbl { font: 500 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tile .val { font: 500 26px/1.2 var(--mono); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.tile .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.pos { color: var(--up); } .neg { color: var(--down); }
+
+/* Limits: room left as meters */
+.limit { display: grid; grid-template-columns: minmax(11em, 15em) 1fr 8.5em; gap: 4px 12px; align-items: center; padding: 7px 0;
+  border-top: 1px solid var(--grid); }
+.limit:first-of-type { border-top: 0; }
+.limit .name { font-size: 13px; }
+.limit .name small { display: block; color: var(--muted); font: 400 11px var(--mono); }
+.meter { height: 8px; border-radius: 4px; background: var(--empty); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 4px; background: var(--st, var(--up)); }
+.limit .room { font: 500 13px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+.badge { display: inline-flex; align-items: center; gap: 5px; font: 500 12px/1 var(--sans); padding: 4px 8px; border-radius: 999px;
+  border: 1px solid currentColor; }
+.st-ok { --st: var(--up); color: var(--up); } .st-warn { --st: var(--warn); color: var(--warn); } .st-bad { --st: var(--down); color: var(--down); }
+.st-info { --st: var(--accent); color: var(--muted); }
+@media (max-width: 640px) { .limit { grid-template-columns: 1fr 7.5em; } .limit .meter { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Balance chart */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: 280px; overflow: visible; }
+.chart .axis text { font: 400 11px var(--mono); fill: var(--muted); }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .ref { stroke-width: 1; stroke-dasharray: 4 4; }
+.chart .ref-lbl { font: 500 11px var(--sans); }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.chart .dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+.chart .cross { stroke: var(--muted); stroke-width: 1; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 9px; font: 400 12px/1.4 var(--mono); box-shadow: 0 6px 18px rgba(0,0,0,.15); white-space: nowrap; }
+.empty { color: var(--muted); font-size: 13px; padding: 20px 0; }
+
+/* Cost verdict */
+.verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.verdict .big { font: 500 34px/1 var(--mono); }
+.verdict .unit { font: 400 13px var(--sans); color: var(--muted); }
+.scale { position: relative; margin: 18px 0 22px; height: 10px; display: flex; gap: 2px; }
+.scale > div { height: 100%; }
+.scale .z1 { background: var(--up); border-radius: 4px 0 0 4px; } .scale .z2 { background: var(--warn); } .scale .z3 { background: var(--down); border-radius: 0 4px 4px 0; }
+.scale .mark { position: absolute; top: -5px; width: 3px; height: 20px; background: var(--fg); border-radius: 2px; transform: translateX(-1px); }
+.scale .tick { position: absolute; top: 14px; font: 400 11px var(--mono); color: var(--muted); transform: translateX(-50%); }
+
+/* Tables */
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { text-align: left; font: 500 11px/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+  padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+footer { color: var(--muted); font-size: 12px; }
+</style>
+
+<div class="wrap">
+  <div class="card top"><span class="brand">QuantLab</span>
+    <a class="navlink" href="/">← Chart</a><a class="navlink" href="/portfolio">Portfolio</a><a class="navlink" href="/journal">Journal</a><a class="navlink" href="/learn">Learn</a><a class="navlink" href="/settings">Data</a></div>
+
+  <section class="card">
+    <h1>Robots <small id="acct">connecting to MT5…</small></h1>
+    <p class="desc">The demo robots, live from the MT5 terminal on this computer: how much room is left before FTMO's
+      loss limits, what the trades really cost against the buy / don't-buy rule, and what the shadow AI filter would have
+      done. Read-only: nothing here changes the robots. Refreshes every 30 seconds.</p>
+    <div class="controls">
+      <label class="field"><span>Starting balance</span>
+        <input id="start" type="number" min="1" step="1" placeholder="first deposit" title="Empty = the account's first deposit"></label>
+      <label class="field"><span>Trades from the last</span>
+        <select id="days"><option value="30">30 days</option><option value="90" selected>90 days</option>
+          <option value="365">365 days</option></select></label>
+      <button type="button" id="refresh">↻ Refresh</button>
+      <span class="updated" id="updated"></span>
+    </div>
+  </section>
+
+  <div class="notice" id="notice" role="status" hidden></div>
+
+  <div id="live" hidden>
+    <div class="tiles">
+      <div class="card tile"><div class="lbl">Equity</div><div class="val" id="tEq"></div><div class="sub" id="tEqSub"></div></div>
+      <div class="card tile"><div class="lbl">Today</div><div class="val" id="tToday"></div><div class="sub" id="tTodaySub"></div></div>
+      <div class="card tile"><div class="lbl">Since start</div><div class="val" id="tTotal"></div><div class="sub" id="tTotalSub"></div></div>
+      <div class="card tile"><div class="lbl">Cost per round trip</div><div class="val" id="tCost"></div><div class="sub" id="tCostSub"></div></div>
+    </div>
+  </div>
+
+  <div class="grid2" id="live2" hidden>
+    <section class="card" aria-labelledby="hLim">
+      <h2 id="hLim">Room before each limit <small>equity can fall this much</small></h2>
+      <div id="limits"></div>
+      <p class="desc">FTMO's daily loss is 5% of the starting balance below the balance at midnight Prague time; open trades
+        count. The robot's own guards fire first on purpose. The cushion is not a limit: below it the robots trade at 1x.</p>
+    </section>
+    <section class="card" aria-labelledby="hCurve">
+      <h2 id="hCurve">Balance <small>after every closed trade; last point = equity now</small></h2>
+      <div class="chart" id="curve"></div>
+    </section>
+  </div>
+
+  <section class="card" id="costCard" hidden aria-labelledby="hCost">
+    <h2 id="hCost">Real costs vs the decision rule <small>set on 2 Dec 2026, before any real trade</small></h2>
+    <div class="verdict"><span class="big" id="cBig"></span><span class="unit">bp per round trip</span>
+      <span class="badge" id="cBadge"></span></div>
+    <div class="scale" id="cScale"></div>
+    <p class="desc" id="cSure"></p>
+    <div class="tbl"><table id="costTbl"></table></div>
+    <p class="desc">Cost = spread (both ways) + entry slippage + exit slippage + commission, in bp of the position;
+      positive slippage = worse than the price asked. Market closes (end of day) have no asked price, so their
+      exit slippage can't be measured and counts as 0; stop-loss and take-profit exits are measured. "Backtest" = the 2% slippage assumption from quantlab.ftmo_orb.</p>
+  </section>
+
+  <div class="grid2" id="live3" hidden>
+    <section class="card" aria-labelledby="hPos">
+      <h2 id="hPos">Open positions</h2><div class="tbl" id="positions"></div>
+      <h2 style="margin-top:18px">Profit per day <small>Prague days, closed trades and swaps</small></h2>
+      <div class="tbl" id="daysTbl"></div>
+    </section>
+    <section class="card" aria-labelledby="hShadow">
+      <h2 id="hShadow">Shadow AI filter <small>logs take / skip, trades nothing</small></h2>
+      <div id="shadow"></div>
+    </section>
+  </div>
+
+  <section class="card" id="tradesCard" hidden aria-labelledby="hTrades">
+    <h2 id="hTrades">Closed robot trades <small id="tradesSub"></small></h2>
+    <div class="tbl" id="trades"></div>
+  </section>
+
+  <footer>Times are in this browser's time zone. Numbers come from MT5 on the computer running QuantLab; if QuantLab runs on
+    the server, open this page there (Remote Desktop) or over Tailscale.</footer>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const money = (v, sign) => v == null ? "–" : (sign && v > 0 ? "+" : "") + v.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const num = (v, d = 2, sign) => v == null ? "–" : (sign && v > 0 ? "+" : "") + v.toFixed(d);
+const px = (v) => v == null ? "–" : String(+v.toFixed(5));          // 1.6099999999 -> 1.61
+const cls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
+const when = (t, withDate = true) => new Date(t * 1000).toLocaleString(undefined, withDate
+  ? {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"} : {hour: "2-digit", minute: "2-digit"});
+
+$("start").value = localStorage.getItem("robots.start") || "";
+$("days").value = localStorage.getItem("robots.days") || "90";
+$("start").addEventListener("change", () => { localStorage.setItem("robots.start", $("start").value); load(); });
+$("days").addEventListener("change", () => { localStorage.setItem("robots.days", $("days").value); load(); });
+$("refresh").addEventListener("click", () => load());
+
+let busy = false;
+async function load() {
+  if (busy) return;
+  busy = true;
+  const q = new URLSearchParams({days: $("days").value});
+  if ($("start").value) q.set("start", $("start").value);
+  try {
+    const r = await fetch("/api/robots?" + q);
+    const s = await r.json();
+    if (!r.ok) throw new Error(s.error || r.statusText);
+    render(s);
+    $("updated").textContent = "updated " + new Date().toLocaleTimeString();
+  } catch (e) {
+    notice(`Couldn't load the robots: ${esc(e.message)}`);
+  } finally { busy = false; }
+}
+
+function notice(html) { $("notice").innerHTML = html; $("notice").hidden = !html; }
+
+function render(s) {
+  const live = !!s.connected;
+  for (const id of ["live", "live2", "costCard", "tradesCard"]) $(id).hidden = !live;
+  $("live3").hidden = false;
+  if (!live) {
+    $("acct").textContent = "MT5 not connected";
+    notice(`MT5 isn't reachable from this QuantLab: <code>${esc(s.reason)}</code><br>Run QuantLab on the computer where
+      the robots' MT5 is open (the server). The shadow filter's log below still works.`);
+    $("positions").innerHTML = `<p class="empty">Needs MT5.</p>`; $("daysTbl").innerHTML = "";
+    renderShadow(s.shadow);
+    return;
+  }
+  const a = s.account;
+  $("acct").textContent = `${a.company} · ${a.server} · ${a.demo ? "demo" : "REAL ACCOUNT"} · ${a.currency}`;
+  notice(a.demo ? "" : "<b>This is a real-money account.</b> The robots are meant for demo accounts only.");
+  if (!$("start").value) $("start").placeholder = String(Math.round(a.start));
+  const total = a.equity - a.start;
+  $("tEq").textContent = money(a.equity);
+  $("tEqSub").textContent = `balance ${money(a.balance)} · ${s.positions.length} open`;
+  $("tToday").innerHTML = `<span class="${cls(a.today)}">${money(a.today, true)}</span>`;
+  $("tTodaySub").textContent = `${num(a.today / a.start * 100, 2, true)}% of start · FTMO limit −5%`;
+  $("tTotal").innerHTML = `<span class="${cls(total)}">${money(total, true)}</span>`;
+  $("tTotalSub").textContent = `${num(total / a.start * 100, 2, true)}% · ${num(s.limits.progress_pct, 0)}% of the way to +10%`;
+  const v = s.verdict;
+  $("tCost").textContent = v.cost == null ? "–" : v.cost.toFixed(2) + " bp";
+  $("tCostSub").textContent = v.cost == null ? v.text : `${v.trades} trades · ${badgeText(v.key)}`;
+  renderLimits(s);
+  renderCurve(s);
+  renderCost(s);
+  renderPositions(s);
+  renderDays(s);
+  renderTrades(s);
+  renderShadow(s.shadow);
+}
+
+function badgeText(k) { return {buy: "✓ within the buy rule", careful: "! buy at plan size only", no: "✕ too expensive", wait: "… waiting"}[k] || k; }
+
+function renderLimits(s) {
+  const start = s.account.start;
+  const budget = {ftmo_max: 0.10, ftmo_daily: 0.05, robot_total: 0.08, robot_daily: 0.035, cushion: 0.04};
+  $("limits").innerHTML = s.limits.floors.map((f) => {
+    const full = budget[f.key] * (f.key === "robot_daily" ? s.account.day_balance : start);
+    const left = Math.max(0, Math.min(1, f.room / full));
+    const st = f.kind === "info" ? "st-info" : f.hit ? "st-bad" : left < 0.25 ? "st-bad" : left < 0.6 ? "st-warn" : "st-ok";
+    const icon = f.kind === "info" ? (f.hit ? "▼" : "·") : f.hit ? "✕" : left < 0.6 ? "!" : "✓";
+    const room = f.hit ? (f.kind === "info" ? "below: 1x size" : "HIT") : money(f.room);
+    return `<div class="limit ${st}" title="${esc(f.label)}: equity floor ${money(f.level)}">
+      <div class="name">${icon} ${esc(f.label)}<small>floor ${money(f.level)}</small></div>
+      <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(left * 100)}"
+        aria-label="${esc(f.label)}: ${Math.round(left * 100)}% of the room left"><i style="width:${(left * 100).toFixed(1)}%"></i></div>
+      <div class="room">${room}<br><small style="color:var(--muted)">${num(f.room_pct, 2, true)}%</small></div></div>`;
+  }).join("");
+}
+
+function renderCurve(s) {
+  const pts = s.curve, box = $("curve");
+  if (pts.length < 2) { box.innerHTML = `<p class="empty">No closed trades yet.</p>`; return; }
+  const W = Math.max(320, box.clientWidth || 600), H = 280, L = 70, R = 96, T = 12, B = 26;
+  const start = s.account.start, floor = s.limits.floors.find((f) => f.key === "ftmo_max").level;
+  const cushion = s.limits.floors.find((f) => f.key === "cushion").level, target = s.limits.target;
+  const vals = pts.map((p) => p.equity ?? p.balance);
+  const near = [cushion, start, ...vals];
+  let lo = Math.min(...near), hi = Math.max(...near, start * 1.02);
+  const pad = (hi - lo) * 0.08 || start * 0.01; lo -= pad; hi += pad;
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
+  const x = (t) => L + (W - L - R) * (t1 === t0 ? 1 : (t - t0) / (t1 - t0));
+  const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const ticks = []; const step = niceStep((hi - lo) / 4);
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
+  const refs = [[start, "start", "var(--muted)"], [cushion, "cushion −4%", "var(--warn)"],
+    [floor, "FTMO max loss", "var(--down)"], [target, "target +10%", "var(--up)"]].filter(([v]) => v >= lo && v <= hi);
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.equity ?? p.balance).toFixed(1)}`).join("");
+  const last = pts[pts.length - 1];
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Account balance over time, now ${money(last.equity)}">
+    <g class="axis">${ticks.map((v) => `<line class="gridline" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>
+      <text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v).toLocaleString()}</text>`).join("")}
+      <text x="${L}" y="${H - 6}">${esc(new Date(t0 * 1000).toLocaleDateString())}</text>
+      <text x="${W - R}" y="${H - 6}" text-anchor="end">now</text></g>
+    ${refs.map(([v, lbl, c]) => `<line class="ref" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${c}"/>
+      <text class="ref-lbl" x="${W - R + 6}" y="${y(v) + 4}" fill="var(--muted)">${lbl}</text>`).join("")}
+    <path class="line" d="${path}"/>
+    <circle class="dot" cx="${x(last.t)}" cy="${y(last.equity)}" r="4"/>
+    <line class="cross" id="cx" y1="${T}" y2="${H - B}" hidden/><circle class="dot" id="cd" r="4" hidden/>
+    <rect id="hit" x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg><div class="tip" id="tip" hidden></div>`;
+  const svg = box.querySelector("svg"), tip = $("tip"), cx = $("cx"), cd = $("cd");
+  const show = (ev) => {
+    const r = svg.getBoundingClientRect(), mx = (ev.clientX - r.left) * W / r.width;
+    let best = 0;
+    pts.forEach((p, i) => { if (Math.abs(x(p.t) - mx) < Math.abs(x(pts[best].t) - mx)) best = i; });
+    const p = pts[best], v = p.equity ?? p.balance;
+    cx.setAttribute("x1", x(p.t)); cx.setAttribute("x2", x(p.t)); cd.setAttribute("cx", x(p.t)); cd.setAttribute("cy", y(v));
+    cx.hidden = cd.hidden = tip.hidden = false;
+    tip.innerHTML = `${esc(when(p.t))}<br>${p.equity != null ? "equity" : "balance"} <b>${money(v)}</b><br>
+      vs start <span class="${cls(v - start)}">${money(v - start, true)}</span>`;
+    const px = x(p.t) * r.width / W;
+    tip.style.left = Math.min(px + 12, r.width - tip.offsetWidth - 4) + "px";
+    tip.style.top = Math.max(0, y(v) * r.height / H - 60) + "px";
+  };
+  $("hit").addEventListener("pointermove", show);
+  $("hit").addEventListener("pointerleave", () => { cx.hidden = cd.hidden = tip.hidden = true; });
+}
+
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+
+function renderCost(s) {
+  const v = s.verdict;
+  $("cBig").textContent = v.cost == null ? "–" : v.cost.toFixed(2);
+  const st = {buy: "st-ok", careful: "st-warn", no: "st-bad", wait: "st-info"}[v.key];
+  $("cBadge").className = "badge " + st;
+  $("cBadge").textContent = badgeText(v.key) + " · " + v.text;
+  const max = 4, pct = (b) => b / max * 100;
+  $("cScale").innerHTML = `<div class="z1" style="width:${pct(2)}%"></div><div class="z2" style="width:${pct(0.5)}%"></div>
+    <div class="z3" style="flex:1"></div>
+    ${[0, 1, 2, 2.5, 3, 4].map((b) => `<span class="tick" style="left:${pct(b)}%">${b}</span>`).join("")}
+    ${v.cost == null ? "" : `<span class="mark" style="left:${Math.min(100, pct(v.cost))}%" title="${v.cost.toFixed(2)} bp"></span>`}`;
+  $("cSure").textContent = (v.sure || "") + "  Each +0.5 bp costs about 0.28 Sharpe (cost decision table).";
+  const rows = s.costs;
+  $("costTbl").innerHTML = rows.length ? `<tr><th>Market</th><th class="n">Trades</th><th class="n">Half spread</th>
+    <th class="n">Entry slip</th><th class="n">Worst entry</th><th class="n">Exit slip (stop)</th><th class="n">Exit slip (other)</th>
+    <th class="n">Commission</th><th class="n">Cost / trip</th><th class="n">Backtest</th></tr>` + rows.map((r) => `<tr>
+    <td>${esc(r.symbol)}</td><td class="n">${r.trades}</td><td class="n">${num(r["half spread bp"])}</td>
+    <td class="n">${num(r["entry slip bp"])}</td><td class="n">${num(r["worst entry slip bp"])}</td>
+    <td class="n">${num(r["exit slip at stop bp"])}</td><td class="n" title="End-of-day market closes have no asked price">${r["exit slip other bp"] == null ? "n/a" : num(r["exit slip other bp"])}</td>
+    <td class="n">${num(r["commission bp"])}</td><td class="n"><b>${num(r["cost per trip bp"])}</b></td>
+    <td class="n">${num(r["backtest assumed bp"])}</td></tr>`).join("") : "";
+}
+
+function renderPositions(s) {
+  $("positions").innerHTML = s.positions.length ? `<table><tr><th>Market</th><th>Side</th><th class="n">Lots</th><th class="n">Open</th>
+    <th class="n">Now</th><th class="n">Stop</th><th class="n">Target</th><th class="n">Profit</th></tr>` + s.positions.map((p) => `<tr>
+    <td>${esc(p.symbol)}</td><td>${esc(p.side)}</td><td class="n">${px(p.volume)}</td><td class="n">${px(p.open)}</td><td class="n">${px(p.now)}</td>
+    <td class="n">${px(p.sl)}</td><td class="n">${px(p.tp)}</td><td class="n ${cls(p.profit)}">${money(p.profit, true)}</td></tr>`).join("")
+    + "</table>" : `<p class="empty">No open robot positions.</p>`;
+}
+
+function renderDays(s) {
+  const start = s.account.start;
+  $("daysTbl").innerHTML = s.days.length ? `<table><tr><th>Day</th><th class="n">Profit</th><th class="n">% of start</th><th>vs −5%</th></tr>`
+    + s.days.map((d) => `<tr><td>${esc(d.day)}</td><td class="n ${cls(d.pl)}">${money(d.pl, true)}</td>
+    <td class="n">${num(d.pct, 2, true)}%</td><td>${d.pct <= -5 ? "✕ over" : d.pct <= -3.5 ? "! close" : ""}</td></tr>`).join("")
+    + "</table>" : `<p class="empty">No closed days yet.</p>`;
+}
+
+function renderTrades(s) {
+  $("tradesSub").textContent = `${s.trades.length} in the last ${s.window} days · slippage and result in bp`;
+  $("trades").innerHTML = s.trades.length ? `<table><tr><th>Opened</th><th>Closed</th><th>Market</th><th>Side</th><th>Entry</th>
+    <th class="n">Entry slip</th><th>Exit</th><th class="n">Exit slip</th><th class="n">Result bp</th><th class="n">Profit</th></tr>`
+    + s.trades.slice(0, 60).map((t) => `<tr><td>${esc(when(t.opened))}</td><td>${esc(when(t.closed, false))}</td>
+    <td>${esc(t.symbol)}</td><td>${esc(t.side)}</td><td>${esc(t["entry by"])}</td><td class="n">${num(t["entry slip bp"])}</td>
+    <td>${esc(t["exit by"])}</td><td class="n">${num(t["exit slip bp"])}</td>
+    <td class="n ${cls(t["result bp"])}">${num(t["result bp"], 1, true)}</td><td class="n ${cls(t.profit)}">${money(t.profit, true)}</td></tr>`).join("")
+    + "</table>" : `<p class="empty">No closed robot trades in this window yet.</p>`;
+}
+
+function renderShadow(sh) {
+  if (!sh || !sh.date) {
+    $("shadow").innerHTML = `<p class="empty">No shadow log yet (the server's daily task writes data/live/orb_shadow.csv after 10:50 New York).</p>`;
+    return;
+  }
+  const latest = `<p class="desc">Latest verdicts (${esc(sh.date)}):</p><table><tr><th>Market</th><th>Side</th><th class="n">Probability</th><th>Verdict</th></tr>`
+    + sh.latest.map((r) => `<tr><td>${esc(r.market)}</td><td>${esc(r.side)}</td><td class="n">${num(r.probability, 3)}</td>
+    <td>${r.verdict === "take" ? "✓ take" : r.verdict === "skip" ? "✕ skip" : esc(r.verdict)}</td></tr>`).join("") + "</table>";
+  const comp = sh.compare.length ? `<p class="desc" style="margin-top:16px">Real robot trades by that day's verdict
+    (${sh.paired} paired; judge after ~60):</p><table><tr><th>Verdict</th><th class="n">Trades</th><th class="n">Win %</th>
+    <th class="n">Avg bp</th><th class="n">Total bp</th></tr>` + sh.compare.map((r) => `<tr><td>${esc(r.verdict)}</td>
+    <td class="n">${r.trades}</td><td class="n">${num(r["win %"], 0)}</td><td class="n ${cls(r["avg result bp"])}">${num(r["avg result bp"], 2, true)}</td>
+    <td class="n ${cls(r["total bp"])}">${num(r["total bp"], 1, true)}</td></tr>`).join("") + "</table>"
+    : `<p class="desc" style="margin-top:16px">No real trades to compare yet.</p>`;
+  $("shadow").innerHTML = latest + comp;
+}
+
+load();
+setInterval(() => { if (!document.hidden) load(); }, 30000);
+window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(load, 300); });
+</script>

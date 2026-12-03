@@ -53,3 +53,12 @@ def test_ea_skips_fomc_days_in_the_us_session():
     ea = (Q.SRC / "QuantLabORB.mq5").read_text(encoding="utf-8")
     assert "input bool       SkipFOMC           = true;" in ea
     assert "if(SkipFOMC && g_zone == 0)" in ea and "InList(QL_FOMC, day)" in ea
+
+
+def test_ea_keeps_todays_trade_after_a_restart():
+    """A restart / input change mid-day must not close today's open trade as a 'leftover'."""
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "mql5" / "QuantLabORB.mq5").read_text(encoding="utf-8")
+    body = src[src.index("void NewDay(int day)"):src.index("bool MeasureRange")]
+    assert body.index("LoadState(day)") < body.index('Flatten("leftover")')
+    assert "!today && (HasPosition()" in body

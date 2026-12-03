@@ -344,13 +344,16 @@ bool GuardsOk(datetime utc)
 //+------------------------------------------------------------------+
 void NewDay(int day)
   {
-   if(HasPosition() || CountPending() > 0)
+   // Also runs after a restart / input change (g_day = 0). If today's state is saved, the open
+   // trade is TODAY's: keep it (until 2026-12-03 it was closed here as a "leftover").
+   bool today = LoadState(day);
+   if(!today && (HasPosition() || CountPending() > 0))
      {
       Log("leftover orders/positions from an earlier day: cleaning up");
       Flatten("leftover");
      }
    g_day = day;
-   if(!LoadState(day))
+   if(!today)
      {
       g_phase = 0; g_hi = 0; g_lo = 0; g_placed = 0;
       g_longDone = false; g_shortDone = !AllowShort;
