@@ -1,0 +1,620 @@
+<title>QuantLab Learn</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Learning module: short lessons on what this project found, each with a simulation to play with and a check. */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --fg: #15191f; --muted: #5d6673; --line: #dfe3e8;
+  --grid: #eceff3; --up: #12855f; --down: #c8423b; --accent: #2f5fd0; --warn: #a86200; --range: #7a5af5; --soft: #eef2fb;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1216; --panel: #151a20; --fg: #e6e9ee; --muted: #8b95a3; --line: #262d36;
+  --grid: #1c2229; --up: #2fbf8a; --down: #ef6a61; --accent: #7aa2ff; --warn: #f0a63a; --range: #a48bff; --soft: #18202c; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1216; --panel: #151a20; --fg: #e6e9ee; --muted: #8b95a3; --line: #262d36;
+  --grid: #1c2229; --up: #2fbf8a; --down: #ef6a61; --accent: #7aa2ff; --warn: #f0a63a; --range: #a48bff; --soft: #18202c; color-scheme: dark; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--sans); }
+.wrap { box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; max-width: 1240px; margin: 0 auto;
+  padding-block: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { margin: 0; font: 600 22px/1.2 var(--sans); }
+h2 { margin: 0 0 4px; font: 600 21px/1.25 var(--sans); }
+h3 { margin: 22px 0 8px; font: 600 15px/1.3 var(--sans); }
+h1 small { font: 400 13px var(--sans); color: var(--muted); margin-left: 6px; }
+a { color: var(--accent); }
+code { font: 13px var(--mono); background: var(--grid); padding: 1px 5px; border-radius: 4px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; min-width: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.brand { font: 600 15px/1 var(--sans); letter-spacing: .02em; }
+.navlink { font: 500 13px/1 var(--mono); }
+.navlink[aria-current] { color: var(--fg); text-decoration: none; }
+.desc { color: var(--muted); font-size: 14px; margin: 6px 0 0; max-width: 90ch; }
+.layout { display: grid; grid-template-columns: 250px 1fr; gap: 14px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+nav.toc { position: sticky; top: 12px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; counter-reset: l; }
+nav.toc li a { display: grid; grid-template-columns: 1.6em 1fr; gap: 4px; padding: 7px 8px; border-radius: 6px; text-decoration: none;
+  color: var(--fg); font-size: 14px; line-height: 1.35; }
+nav.toc li a:hover { background: var(--grid); }
+nav.toc li a[aria-current] { background: var(--soft); color: var(--accent); }
+nav.toc .ck { font: 500 13px var(--mono); color: var(--muted); }
+nav.toc .done .ck { color: var(--up); }
+.progress { height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; margin: 10px 0 4px; }
+.progress i { display: block; height: 100%; background: var(--up); border-radius: 3px; transition: width .3s; }
+.lesson { max-width: 900px; }
+.lesson p, .lesson li { max-width: 78ch; }
+.lesson .kicker { font: 500 12px/1 var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.lesson .lead { font-size: 16px; color: var(--muted); margin-top: 6px; }
+.box { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 14px 0; background: var(--bg); }
+.box.here { border-left: 4px solid var(--accent); }
+.box.here b { font-weight: 600; }
+.try { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 16px 0; }
+.try > .ttl { font: 600 13px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+.field > span { font: 500 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.field output { font: 500 14px var(--mono); color: var(--fg); }
+input[type=range] { accent-color: var(--accent); width: 170px; }
+select, button { font: 500 13px/1 var(--mono); color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 8px 11px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 6px; }
+.stat { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel); }
+.stat .l { font: 500 11px/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.stat .v { font: 500 22px/1.25 var(--mono); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.pos { color: var(--up); } .neg { color: var(--down); } .warn { color: var(--warn); }
+.plot { position: relative; }
+.plot svg { display: block; width: 100%; height: 230px; overflow: visible; }
+.plot .ax text { font: 400 11px var(--mono); fill: var(--muted); }
+.plot .gl { stroke: var(--grid); stroke-width: 1; }
+.plot .zero { stroke: var(--muted); stroke-width: 1; }
+.plot .cap { font: 400 12px var(--sans); fill: var(--muted); }
+.plot .lbl { font: 500 12px var(--mono); fill: var(--fg); }
+.plot .hit { fill: transparent; }
+.plot .hit:hover + .bar, .plot .bar:hover { opacity: .75; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 9px; font: 400 12px/1.4 var(--mono); box-shadow: 0 6px 18px rgba(0,0,0,.15); white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 400 12px var(--mono); color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.legend i.sw { width: 10px; height: 10px; border: 0; border-radius: 2px; }
+.quiz { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 6px; }
+.q { margin: 14px 0; }
+.q .qt { font-weight: 500; margin-bottom: 6px; }
+.q label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; margin: 5px 0;
+  cursor: pointer; max-width: 78ch; }
+.q label:hover { border-color: var(--muted); }
+.q input { margin-top: 5px; accent-color: var(--accent); }
+.q .fb { font-size: 14px; margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; }
+.q .fb.ok { background: color-mix(in srgb, var(--up) 12%, transparent); }
+.q .fb.no { background: color-mix(in srgb, var(--down) 12%, transparent); }
+.pager { display: flex; justify-content: space-between; gap: 10px; margin-top: 24px; }
+dl.gloss { display: grid; grid-template-columns: minmax(8em, 13em) 1fr; gap: 6px 16px; margin: 0; }
+dl.gloss dt { font-weight: 600; } dl.gloss dd { margin: 0; color: var(--fg); }
+@media (max-width: 560px) { dl.gloss { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+table { border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+th { text-align: left; font: 500 11px/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+  padding: 6px 10px; border-bottom: 1px solid var(--line); }
+td { padding: 6px 10px; border-bottom: 1px solid var(--grid); }
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+</style>
+
+<div class="wrap">
+  <div class="card top"><span class="brand">QuantLab</span>
+    <a class="navlink" href="/">← Chart</a><a class="navlink" href="/robots">Robots</a><a class="navlink" href="/journal">Journal</a>
+    <a class="navlink" href="/learn" aria-current="page">Learn</a><a class="navlink" href="/settings">Data</a></div>
+
+  <div class="layout">
+    <nav class="card toc" aria-label="Lessons">
+      <h1>Learn <small id="progTxt"></small></h1>
+      <div class="progress" aria-hidden="true"><i id="progBar" style="width:0"></i></div>
+      <ol id="toc"></ol>
+    </nav>
+    <main class="card lesson" id="lesson" tabindex="-1"></main>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---- helpers ---------------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = (v, d = 1, sign = false) => (sign && v > 0 ? "+" : "") + v.toFixed(d);
+const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
+function rng(seed) {                    // mulberry32: same seed, same "random" market
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const gauss = (r) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+const sharpe = (d) => mean(d) / sd(d) * Math.sqrt(252);
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
+const NS = "http://www.w3.org/2000/svg";
+
+function slider(id, label, min, max, step, value, unit = "") {
+  return `<label class="field"><span>${label}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">
+    <output id="${id}O">${value}${unit}</output></label>`;
+}
+function bind(ids, fn, units = {}) {
+  ids.forEach(id => { $(id).oninput = () => { $(id + "O").textContent = $(id).value + (units[id] || ""); fn(); }; });
+}
+const v = (id) => +$(id).value;
+const stat = (l, val, c = "") => `<div class="stat"><div class="l">${l}</div><div class="v ${c}">${val}</div></div>`;
+
+// Small SVG charts with a hover read-out. Lines: [{name, color, ys}] over x = 0..n-1.
+function lineChart(el, series, { xLabel = "", yFmt = (y) => y.toFixed(0), xFmt = (x) => x, ref = null, yMin = null, yMax = null } = {}) {
+  const W = el.clientWidth || 600, H = 230, L = 52, R = 14, T = 12, B = 30;
+  const n = Math.max(...series.map(s => s.ys.length));
+  const all = series.flatMap(s => s.ys).concat(ref == null ? [] : [ref]);
+  let lo = Math.min(...all), hi = Math.max(...all); if (hi === lo) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  if (yMin != null) lo = yMin; if (yMax != null) hi = yMax;
+  const X = (i) => L + (W - L - R) * i / Math.max(1, n - 1), Y = (y) => T + (H - T - B) * (1 - (y - lo) / (hi - lo));
+  const ticks = 4, parts = [];
+  for (let k = 0; k <= ticks; k++) { const y = lo + (hi - lo) * k / ticks;
+    parts.push(`<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${L - 6}" y="${Y(y) + 4}" text-anchor="end">${yFmt(y)}</text>`); }
+  for (let k = 0; k <= 4; k++) { const i = Math.round((n - 1) * k / 4);
+    parts.push(`<text x="${X(i)}" y="${H - 10}" text-anchor="middle">${xFmt(i)}</text>`); }
+  if (ref != null) parts.push(`<line class="zero" stroke-dasharray="4 4" x1="${L}" x2="${W - R}" y1="${Y(ref)}" y2="${Y(ref)}"/>`);
+  const paths = series.map(s => `<path d="${s.ys.map((y, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(y).toFixed(1)).join("")}"
+    fill="none" stroke="${s.color}" stroke-width="${s.width || 2}" stroke-linejoin="round" opacity="${s.opacity ?? 1}"/>`).join("");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${xLabel}"><g class="ax">${parts.join("")}</g>${paths}
+    <line id="${el.id}X" stroke="${css("--muted")}" y1="${T}" y2="${H - B}" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), cross = svg.querySelector("line[visibility]");
+  const named = series.filter(s => s.name);
+  svg.onmousemove = (e) => {
+    const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) * W / b.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((x - L) / (W - L - R) * (n - 1))));
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    tip.hidden = false;
+    tip.innerHTML = `${xLabel} ${xFmt(i)}<br>` + named.map(s => `<span style="color:${s.color}">■</span> ${s.name}: ${yFmt(s.ys[Math.min(i, s.ys.length - 1)])}`).join("<br>");
+    const left = X(i) * b.width / W; tip.style.left = (left > b.width / 2 ? left - tip.offsetWidth - 12 : left + 12) + "px"; tip.style.top = "8px";
+  };
+  svg.onmouseleave = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); };
+}
+
+// Histogram: values -> bins; `mark` draws a vertical line at a value with a label.
+function histogram(el, values, { bins = 30, color = css("--accent"), xFmt = (x) => x.toFixed(1), label = "", marks = [], colorOf = null } = {}) {
+  const W = el.clientWidth || 600, H = 230, L = 44, R = 14, T = 30, B = 30;
+  let lo = Math.min(...values, ...marks.map(m => m.x)), hi = Math.max(...values, ...marks.map(m => m.x));
+  if (hi === lo) { hi += 1; lo -= 1; }
+  const w = (hi - lo) / bins, counts = new Array(bins).fill(0);
+  values.forEach(x => counts[Math.min(bins - 1, Math.floor((x - lo) / w))]++);
+  const top = Math.max(...counts), X = (x) => L + (W - L - R) * (x - lo) / (hi - lo), Y = (c) => T + (H - T - B) * (1 - c / top);
+  const bw = (W - L - R) / bins, parts = [];
+  for (let k = 0; k <= 4; k++) { const x = lo + (hi - lo) * k / 4; parts.push(`<text x="${X(x)}" y="${H - 10}" text-anchor="middle">${xFmt(x)}</text>`); }
+  for (let k = 1; k <= 3; k++) { const c = top * k / 3; parts.push(`<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(c)}" y2="${Y(c)}"/>`); }
+  const bars = counts.map((c, i) => {
+    const a = lo + i * w, h = (H - B) - Y(c), fill = colorOf ? colorOf(a + w / 2) : color;
+    const r = Math.min(4, h / 2, (bw - 2) / 2);
+    const x0 = X(a) + 1, x1 = X(a) + bw - 1, y0 = Y(c), y1 = H - B;
+    const d = c ? `M${x0} ${y1}V${y0 + r}Q${x0} ${y0} ${x0 + r} ${y0}H${x1 - r}Q${x1} ${y0} ${x1} ${y0 + r}V${y1}Z` : "";
+    return `<g><rect class="hit" x="${X(a)}" y="${T}" width="${bw}" height="${H - T - B}" data-t="${xFmt(a)} to ${xFmt(a + w)}: ${c} (${pct(c / values.length, 1)})"/>
+      <path class="bar" d="${d}" fill="${fill}" pointer-events="none"/></g>`;
+  }).join("");
+  const mk = marks.map(m => `<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${T - 20}" y2="${H - B}" stroke="${m.color}" stroke-width="2" stroke-dasharray="${m.dash || ""}"/>
+    <text class="lbl" x="${X(m.x) + (X(m.x) > W * 0.7 ? -6 : 6)}" y="${T - 10}" text-anchor="${X(m.x) > W * 0.7 ? "end" : "start"}">${m.text}</text>`).join("");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><g class="ax">${parts.join("")}</g>
+    <line class="zero" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${bars}${mk}</svg><div class="tip" hidden></div>`;
+  const tip = el.querySelector(".tip");
+  el.querySelectorAll("rect.hit").forEach(r => {
+    r.onmouseenter = () => { tip.hidden = false; tip.textContent = label + " " + r.dataset.t; };
+    r.onmousemove = (e) => { const b = el.getBoundingClientRect(); const x = e.clientX - b.left;
+      tip.style.left = (x > b.width / 2 ? x - tip.offsetWidth - 12 : x + 12) + "px"; tip.style.top = "6px"; };
+    r.onmouseleave = () => { tip.hidden = true; };
+  });
+}
+
+// ---- lessons ---------------------------------------------------------------------------------
+// Each: id, title, html (text + widget placeholders), quiz [{q, options, answer, why}], init() wires the widget.
+const LESSONS = [];
+
+LESSONS.push({ id: "edge", title: "Edge or luck?", html: `
+<p class="kicker">Lesson 1</p><h2>Edge or luck?</h2>
+<p class="lead">A backtest with a nice Sharpe proves less than it seems. Try enough ideas and some will look great by pure chance.</p>
+<p>An <b>edge</b> is a reason the market pays you on average, after costs, that keeps working on data you didn't look at.
+<b>Luck</b> is a good result that won't repeat. On one backtest the two look the same. The <b>Sharpe ratio</b> (average yearly
+return divided by its yearly ups and downs) is the usual score: around 0.5 is decent, 1.0 is very good, 2+ on a simple idea is suspicious.</p>
+<p>Below, every "strategy" is a coin flip: random daily returns with an average of exactly zero. None has an edge. Watch how good the
+best one looks when you try many.</p>
+<div class="try"><div class="ttl">Try it: 100% luck strategies</div>
+  <div class="controls">${slider("eN", "Ideas tried", 1, 300, 1, 50)}${slider("eY", "Years of data", 1, 10, 1, 3, " y")}
+    <button class="primary" id="eRun">New random markets</button><button id="eNext">Trade the best one for 2 more years</button></div>
+  <div class="stats" id="eStats"></div>
+  <div class="plot" id="eHist"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>Sharpe of each luck-only idea</span>
+    <span><i style="border-color:var(--warn)"></i>the best one</span><span><i style="border-color:var(--up)"></i>best one on the next 2 years</span></div>
+</div>
+<p>That is why this project has two rules: judge every idea on <b>two periods</b> (the long run "A" and 2025-today "B"), and only tune
+settings <b>after</b> an idea passes, never on the period used to judge it. A lucky idea rarely passes both.</p>
+<div class="box here"><b>In this project:</b> dozens of ideas were tried (momentum, Donchian, gap fade, VWAP reversion, candle legs,
+the sweep narrative, AI filters…). Almost all looked fine somewhere and failed the second period. ORB with a 60-minute range was
+positive in both: Sharpe 0.69 (A) and 0.85 (B) for the 3-market portfolio after full costs. See <code>docs/RESEARCH_LOG.md</code>.</div>`,
+quiz: [
+  { q: "You test 100 settings of an idea and the best has a Sharpe of 1.4 on 2018-2024. What do you know?",
+    options: ["It has a real edge: 1.4 is excellent.", "Not much yet: with 100 tries, a 1.4 can be luck. Test it on a period you didn't use.", "It will make 1.4 Sharpe live."],
+    answer: 1, why: "The more you try, the better the best one looks by chance. Only data you didn't use to pick it can tell." },
+  { q: "Why does QuantLab judge every idea on BOTH the long run and 2025-today?",
+    options: ["To have more trades.", "Because an edge that stopped working recently is no use for a challenge we take now, and luck rarely shows up twice.", "Because FTMO asks for it."],
+    answer: 1, why: "Two independent periods filter out luck AND edges that have faded (as the 30-minute ORB did in 2025-26)." },
+],
+init() {
+  let seed = 1, best = null;
+  const run = (next) => {
+    const r = rng(seed), N = v("eN"), days = v("eY") * 252, sh = [];
+    let bestI = 0;
+    for (let k = 0; k < N; k++) { const d = Array.from({ length: days }, () => gauss(r) * 0.01); sh.push(sharpe(d)); if (sh[k] > sh[bestI]) bestI = k; }
+    const marks = [{ x: sh[bestI], color: css("--warn"), text: `best ${fmt(sh[bestI], 2)}` }];
+    let after = null;
+    if (next) { const r2 = rng(seed * 7919 + 13); after = sharpe(Array.from({ length: 504 }, () => gauss(r2) * 0.01));
+      marks.push({ x: after, color: css("--up"), text: `next 2y ${fmt(after, 2)}`, dash: "5 4" }); }
+    $("eStats").innerHTML = stat("Real edge in any of them", "none") + stat("Best Sharpe found", fmt(sh[bestI], 2), sh[bestI] > 0.8 ? "warn" : "")
+      + stat("Share above 0.5", pct(sh.filter(x => x > 0.5).length / N)) + (after == null ? "" : stat("Best one, next 2 years", fmt(after, 2), after < 0 ? "neg" : ""));
+    histogram($("eHist"), sh, { bins: Math.min(30, Math.max(8, Math.round(N / 3))), xFmt: (x) => x.toFixed(1), label: "Sharpe", marks });
+  };
+  bind(["eN", "eY"], () => run(false), { eY: " y" });
+  $("eRun").onclick = () => { seed++; run(false); };
+  $("eNext").onclick = () => run(true);
+  run(false);
+}});
+
+LESSONS.push({ id: "costs", title: "Costs eat edges", html: `
+<p class="kicker">Lesson 2</p><h2>Costs eat edges</h2>
+<p class="lead">An edge is measured per trade, in basis points. So are costs. What's left is the only thing you keep.</p>
+<p>A <b>basis point (bp)</b> is 1/100 of a percent: 0.01%. On US100 at 20,000 points, 1 bp is 2 points. Every round trip (in and out) pays:</p>
+<ul><li><b>Spread</b>: you buy at the ask and sell at the bid. FTMO's half-spread on US100 is about 0.28 bp, paid on the way in and out.</li>
+<li><b>Slippage</b>: a stop order fills a bit worse than its price when the market moves fast. QuantLab assumes 2% of a 5-minute candle's range.</li>
+<li><b>Commission</b> (none on FTMO index CFDs) and <b>swaps</b> for holding past the day's end (ORB is always flat by the close, so none).</li></ul>
+<div class="try"><div class="ttl">Try it: edge per trade minus cost per trade</div>
+  <div class="controls">
+    <label class="field"><span>Market (real numbers)</span><select id="cMk">
+      <option value="3.73,0.96">GER40 (EWG stand-in)</option><option value="2.76,1.05" selected>US100 (QQQ)</option>
+      <option value="2.99,1.53">Gold (GLD)</option><option value="1.41,1.12">US500 (SPY)</option>
+      <option value="1.39,1.26">EURUSD (FXE)</option><option value="0.5,4.5">Silver</option></select></label>
+    ${slider("cE", "Edge per trade", 0, 6, 0.05, 2.76, " bp")}${slider("cC", "Cost per trade", 0, 6, 0.05, 1.05, " bp")}
+    ${slider("cT", "Trades per year", 50, 750, 10, 230)}${slider("cS", "Position size", 0.5, 10, 0.5, 3, "x account")}</div>
+  <div class="stats" id="cStats"></div>
+  <div class="plot" id="cPlot"></div>
+  <div class="legend"><span><i style="border-color:var(--muted)"></i>before costs</span><span><i style="border-color:var(--accent)"></i>after costs</span>
+    <span>(one year, every trade earns exactly its average: real life is much bumpier)</span></div>
+</div>
+<p>Notice how fast it flips: a 2.76 bp edge with 1.05 bp costs keeps 62%. Raise costs to 2 bp and you keep 28%; at 2.76 bp you work for
+the broker. That is why the project measures <b>edge / cost</b> per market (GER40 3.9x, US100 2.6x, gold 2.0x) and dropped markets under
+about 1.5x.</p>
+<div class="box here"><b>In this project:</b> the decision rule (set on 2 Dec 2026, before any real trade): if the robots' real cost per
+round trip is ≤ 2 bp, buy the challenge; 2-2.5 bp, buy at plan size only; above 2.5 bp, don't buy yet. The <a href="/robots">Robots page</a>
+measures it live, and the <a href="/journal">Journal</a> shows the cost of each trade (asked vs got price).</div>`,
+quiz: [
+  { q: "A strategy earns 3 bp per trade before costs and costs 2 bp per trade. What fraction of the edge do you keep?",
+    options: ["About 67%", "About 33%", "All of it; costs are small"], answer: 1, why: "3 - 2 = 1 bp left out of 3: a third. Small costs are large compared to small edges." },
+  { q: "Why is slippage the unknown that decides whether to buy the challenge?",
+    options: ["Because spreads change every day.", "Because the backtest can only assume it; only real fills on the demo show what stop orders actually cost.", "Because FTMO charges it as a fee."],
+    answer: 1, why: "Spreads are known from MT5. Slippage of stop orders in fast markets only shows up in real fills: that's what the demo robots measure." },
+],
+init() {
+  const upd = () => {
+    const e = v("cE"), c = v("cC"), t = v("cT"), s = v("cS");
+    const gross = [], net = []; let g = 0, n = 0;
+    for (let i = 0; i <= t; i++) { gross.push(g); net.push(n); g += e * s / 100; n += (e - c) * s / 100; }
+    const keep = e > 0 ? (e - c) / e : 0;
+    $("cStats").innerHTML = stat("Edge / cost", c > 0 ? fmt(e / c, 1) + "x" : "–", e / c < 1.5 ? "neg" : e / c < 2 ? "warn" : "pos")
+      + stat("Share of the edge kept", pct(Math.max(-9.99, keep)), keep < 0 ? "neg" : "")
+      + stat("Year before costs", fmt(g - e * s / 100, 1, true) + "%") + stat("Year after costs", fmt(n - (e - c) * s / 100, 1, true) + "%", n < 0 ? "neg" : "pos");
+    lineChart($("cPlot"), [{ name: "before costs", color: css("--muted"), ys: gross }, { name: "after costs", color: css("--accent"), ys: net }],
+      { xLabel: "trade", yFmt: (y) => y.toFixed(1) + "%", ref: 0 });
+  };
+  $("cMk").onchange = () => { const [e, c] = $("cMk").value.split(",").map(Number);
+    $("cE").value = e; $("cEO").textContent = e + " bp"; $("cC").value = c; $("cCO").textContent = c + " bp"; upd(); };
+  bind(["cE", "cC", "cT", "cS"], upd, { cE: " bp", cC: " bp", cS: "x account" });
+  upd();
+}});
+
+LESSONS.push({ id: "orb", title: "The ORB, step by step", html: `
+<p class="kicker">Lesson 3</p><h2>The opening range breakout, step by step</h2>
+<p class="lead">The robots' strategy in one picture: wait for the first hour, then trade the first break of its high or low.</p>
+<div class="try"><div class="ttl">Try it: a made-up day</div>
+  <div class="controls">${slider("oM", "Opening range", 15, 90, 15, 60, " min")}${slider("oR", "Target", 0, 3, 0.5, 1, " R")}
+    <button class="primary" id="oNew">Another day</button></div>
+  <div class="plot" id="oPlot"></div>
+  <div class="legend"><span><i style="border-color:var(--range)"></i>opening range</span><span><i style="border-color:var(--accent)"></i>entry</span>
+    <span><i style="border-color:var(--down)"></i>stop</span><span><i style="border-color:var(--up)"></i>target</span></div>
+  <p id="oTxt" class="desc"></p>
+</div>
+<ol>
+<li><b>9:30 New York</b>: the US cash session opens. The robot only watches.</li>
+<li><b>Range</b>: the highest high and lowest low of the first 60 minutes (9:30-10:30).</li>
+<li><b>Orders</b>: a buy stop at the range high and a sell stop at the range low. Whichever fills first cancels the other (OCO).</li>
+<li><b>Stop</b>: the other side of the range. The distance entry → stop is the <b>risk</b>, called <b>1R</b>.</li>
+<li><b>Target</b>: 1R beyond the entry (adopted 2 Dec 2026). Otherwise the trade is closed at 15:58, just before the close. Never overnight.</li>
+<li><b>Size</b>: so that hitting the stop loses a fixed share of the account. A wide range = a small position, a narrow one = a big position.</li>
+</ol>
+<p><b>Why might it work?</b> The first hour digests the night's news. A break of its range often starts the day's direction, especially on
+trend days, when big players keep buying (or selling) all day. On range days the break fails and the stop is hit: those are the costs of the
+business. The project found a <b>longer range = a bigger edge per trade</b> (15m 1.98, 30m 2.22, 60m 2.62 bp before costs), and that the
+edge is small: about 39% winners in the Strategy Tester (30-minute version, no target), with winners bigger than losers.</p>
+<div class="box here"><b>See real days:</b> the <a href="/journal">Journal</a> replays any day candle by candle with the range, the backtest's
+trade and the robot's real fills. Press ⏮ then ▶ and try to guess each move before it happens.</div>`,
+quiz: [
+  { q: "The range is 20,000-20,100 and price breaks above 20,100. With target 1R, where are the stop and target?",
+    options: ["Stop 20,050, target 20,150", "Stop 20,000, target 20,200", "Stop 20,000, target 20,100"],
+    answer: 1, why: "Stop = the other side of the range (20,000), so the risk is 100 points; 1R target = 20,100 + 100 = 20,200." },
+  { q: "Today's range is twice as wide as usual. What does the robot do with the position size?",
+    options: ["Doubles it: big moves mean big profits.", "Halves it: the stop is twice as far, so the same money at risk means half the size.", "Nothing changes."],
+    answer: 1, why: "Size is set by the risk: money at risk / stop distance. Twice the distance, half the lots." },
+],
+init() {
+  let seed = 3;
+  const draw = () => {
+    const r = rng(seed), n = 78, mins = v("oM"), rr = v("oR"), k = mins / 5;
+    const bars = []; let p = 100, drift = (r() - 0.5) * 0.06;
+    for (let i = 0; i < n; i++) { const o = p; p += gauss(r) * 0.12 + drift; const h = Math.max(o, p) + r() * 0.08, l = Math.min(o, p) - r() * 0.08; bars.push({ o, h, l, c: p }); }
+    const hi = Math.max(...bars.slice(0, k).map(b => b.h)), lo = Math.min(...bars.slice(0, k).map(b => b.l));
+    let side = 0, ent = null, ei = -1, stop, tgt, xi = n - 1, xp = bars[n - 1].c, why = "close at 15:58";
+    for (let i = k; i < n; i++) {
+      const b = bars[i];
+      if (!side) { if (b.h > hi) { side = 1; ent = Math.max(b.o, hi); } else if (b.l < lo) { side = -1; ent = Math.min(b.o, lo); }
+        if (side) { ei = i; stop = side > 0 ? lo : hi; tgt = rr ? ent + side * rr * Math.abs(ent - stop) : null; } }
+      if (side) {
+        if ((side > 0 && b.l <= stop) || (side < 0 && b.h >= stop)) { xi = i; xp = stop; why = "stop"; break; }
+        if (tgt != null && i > ei && ((side > 0 && b.h >= tgt) || (side < 0 && b.l <= tgt))) { xi = i; xp = tgt; why = "target"; break; }
+      }
+    }
+    const el = $("oPlot"), W = el.clientWidth || 600, H = 230, L = 46, R = 12, T = 10, B = 26;
+    const all = bars.flatMap(b => [b.h, b.l]).concat(tgt != null ? [tgt] : []), ymin = Math.min(...all), ymax = Math.max(...all);
+    const X = (i) => L + (W - L - R) * (i + 0.5) / n, Y = (y) => T + (H - T - B) * (1 - (y - ymin) / (ymax - ymin)), bw = Math.max(2, (W - L - R) / n - 2);
+    const time = (i) => { const m = 570 + i * 5; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+    let s = `<g class="ax">${[0, 12, 24, 36, 48, 60, 72].map(i => `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${time(i)}</text>`).join("")}</g>`;
+    s += `<rect x="${X(0) - bw / 2}" y="${Y(hi)}" width="${X(k - 1) - X(0) + bw}" height="${Y(lo) - Y(hi)}" fill="${css("--range")}" opacity=".10"/>`;
+    s += `<line x1="${X(0) - bw / 2}" x2="${W - R}" y1="${Y(hi)}" y2="${Y(hi)}" stroke="${css("--range")}" stroke-width="2"/>
+          <line x1="${X(0) - bw / 2}" x2="${W - R}" y1="${Y(lo)}" y2="${Y(lo)}" stroke="${css("--range")}" stroke-width="2"/>`;
+    bars.forEach((b, i) => { const up = b.c >= b.o, c = up ? css("--up") : css("--down");
+      s += `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(b.h)}" y2="${Y(b.l)}" stroke="${c}"/><rect x="${X(i) - bw / 2}" y="${Y(Math.max(b.o, b.c))}" width="${bw}" height="${Math.max(1, Math.abs(Y(b.o) - Y(b.c)))}" fill="${c}"/>`; });
+    if (side) {
+      s += `<line x1="${X(ei)}" x2="${X(xi)}" y1="${Y(stop)}" y2="${Y(stop)}" stroke="${css("--down")}" stroke-width="2" stroke-dasharray="5 4"/>`;
+      if (tgt != null) s += `<line x1="${X(ei)}" x2="${X(xi)}" y1="${Y(tgt)}" y2="${Y(tgt)}" stroke="${css("--up")}" stroke-width="2" stroke-dasharray="5 4"/>`;
+      s += `<circle cx="${X(ei)}" cy="${Y(ent)}" r="5" fill="${css("--accent")}" stroke="${css("--panel")}" stroke-width="2"/>
+            <circle cx="${X(xi)}" cy="${Y(xp)}" r="5" fill="${css("--fg")}" stroke="${css("--panel")}" stroke-width="2"/>`;
+    }
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Made-up ORB day">${s}</svg>`;
+    const res = side ? side * (xp - ent) / Math.abs(ent - stop) : 0;
+    $("oTxt").innerHTML = side
+      ? `Range ${lo.toFixed(2)}-${hi.toFixed(2)}. ${side > 0 ? "Long" : "Short"} at ${ent.toFixed(2)} (${time(ei)}), stop ${stop.toFixed(2)}${tgt != null ? `, target ${tgt.toFixed(2)}` : ""}.
+         Out by <b>${why}</b> at ${xp.toFixed(2)}: <b class="${res >= 0 ? "pos" : "neg"}">${fmt(res, 2, true)} R</b>. Press "Another day" a few times: count the wins and losses.`
+      : `Range ${lo.toFixed(2)}-${hi.toFixed(2)}. No break all day: no trade (it happens).`;
+  };
+  bind(["oM", "oR"], draw, { oM: " min", oR: " R" });
+  $("oNew").onclick = () => { seed++; draw(); };
+  draw();
+}});
+
+LESSONS.push({ id: "risk", title: "Risk per trade and losing streaks", html: `
+<p class="kicker">Lesson 4</p><h2>Risk per trade and losing streaks</h2>
+<p class="lead">With 40-50% winners, long losing streaks are not bad luck. They are normal, and your size must survive them.</p>
+<p>Each trade risks a fixed share of the account (the <b>risk per trade</b>). A win pays the <b>reward:risk</b> (R) multiple of it, a loss
+costs 1R. Whether you make money depends on win rate × reward; whether you <b>survive</b> depends on the risk per trade and the streaks.</p>
+<div class="try"><div class="ttl">Try it: one year, 1,000 times</div>
+  <div class="controls">${slider("rW", "Winners", 25, 65, 1, 47, "%")}${slider("rR", "Reward:risk", 0.5, 3, 0.1, 1.2, " R")}
+    ${slider("rP", "Risk per trade", 0.25, 3, 0.25, 0.75, "%")}${slider("rN", "Trades per year", 50, 500, 10, 230)}</div>
+  <div class="stats" id="rStats"></div>
+  <div class="plot" id="rPlot"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>worst drop from a peak in each simulated year</span>
+    <span><i style="border-color:var(--down)"></i>10%: the size of FTMO's max loss</span></div>
+</div>
+<p><b>Expectancy</b> = winners × reward − losers × 1R. With 45% winners and 1.2R: 0.45 × 1.2 − 0.55 = −0.01 R: a tiny loser. That is the
+knife-edge ORB lives on: a few percent of win rate decide everything, and costs move it too.</p>
+<p>Try 40% winners: a streak of 8 losers in a year becomes likely. At 2% risk per trade that is −15% on its own.</p>
+<div class="box here"><b>In this project:</b> the robots size by risk (Weight × Multiplier × 1% of the leg's money), run at 2x in the
+challenge, drop to 1x after −4% (the cushion), pause for the day at −3.5% and stop for good at −8%, before FTMO's 5% / 10% limits.</div>`,
+quiz: [
+  { q: "A strategy wins 40% of trades. How surprising is a run of 6 losers in a row over a year of 230 trades?",
+    options: ["Very surprising; something must be broken.", "Expected: with 60% losers, 6 in a row is quite likely over 230 trades.", "Impossible if the edge is real."],
+    answer: 1, why: "0.6^6 ≈ 4.7% per starting point, and there are ~230 starting points a year: it nearly always happens." },
+  { q: "Halving the risk per trade does what to the worst drawdown?",
+    options: ["Roughly halves it (and the profit).", "Nothing; drawdowns depend on the strategy only.", "Doubles it."],
+    answer: 0, why: "Drawdowns scale with size. That's why the size you choose decides your chance of hitting the 10% limit." },
+],
+init() {
+  const upd = () => {
+    const w = v("rW") / 100, rr = v("rR"), risk = v("rP") / 100, N = v("rN"), r = rng(42), dds = [], streaks = [], ends = [];
+    for (let s = 0; s < 1000; s++) {
+      let eq = 1, peak = 1, dd = 0, run = 0, worst = 0;
+      for (let i = 0; i < N; i++) {
+        const win = r() < w; eq *= win ? 1 + risk * rr : 1 - risk;
+        run = win ? 0 : run + 1; worst = Math.max(worst, run); peak = Math.max(peak, eq); dd = Math.max(dd, 1 - eq / peak);
+      }
+      dds.push(dd * 100); streaks.push(worst); ends.push(eq - 1);
+    }
+    const exp = w * rr - (1 - w);
+    $("rStats").innerHTML = stat("Expectancy", fmt(exp, 2, true) + " R", exp > 0 ? "pos" : "neg")
+      + stat("Typical year", fmt(median(ends) * 100, 1, true) + "%", median(ends) > 0 ? "pos" : "neg")
+      + stat("Typical longest losing streak", median(streaks) + " trades")
+      + stat("Years with a 10%+ drop", pct(dds.filter(d => d >= 10).length / 1000), dds.filter(d => d >= 10).length > 50 ? "neg" : "");
+    histogram($("rPlot"), dds, { bins: 30, xFmt: (x) => x.toFixed(0) + "%", label: "worst drop",
+      marks: [{ x: 10, color: css("--down"), text: "10%" }], colorOf: (x) => x >= 10 ? css("--down") : css("--accent") });
+  };
+  bind(["rW", "rR", "rP", "rN"], upd, { rW: "%", rR: " R", rP: "%" });
+  upd();
+}});
+
+LESSONS.push({ id: "ftmo", title: "The FTMO challenge", html: `
+<p class="kicker">Lesson 5</p><h2>The FTMO challenge as a game of odds</h2>
+<p class="lead">A challenge is a race: reach +10% before you lose 10% overall or 5% in one day. Edge, size and luck decide who wins.</p>
+<table><thead><tr><th>FTMO 2-Step Swing, 100K</th><th class="n">Rule</th></tr></thead><tbody>
+<tr><td>Phase 1 target</td><td class="n">+10%</td></tr><tr><td>Phase 2 target</td><td class="n">+5%</td></tr>
+<tr><td>Max loss (from the starting balance, equity counts)</td><td class="n">−10%</td></tr>
+<tr><td>Daily loss (from the balance at midnight Prague)</td><td class="n">−5%</td></tr>
+<tr><td>Time limit</td><td class="n">none</td></tr></tbody></table>
+<p>With no time limit, a strategy with a small edge eventually reaches the target <b>if it doesn't hit a loss limit first</b>. More size =
+faster, but more likely to hit −10%. Less size = safer, but slow. Here's phase 1 simulated 2,000 times:</p>
+<div class="try"><div class="ttl">Try it: phase 1 (+10% before −10%)</div>
+  <div class="controls">${slider("fW", "Winners", 30, 60, 1, 45, "%")}${slider("fR", "Reward:risk", 0.5, 3, 0.1, 1.3, " R")}
+    ${slider("fP", "Risk per trade", 0.25, 3, 0.25, 1, "%")}${slider("fD", "Trades per day", 1, 3, 1, 2)}</div>
+  <div class="stats" id="fStats"></div>
+  <div class="plot" id="fPlot"></div>
+  <div class="legend"><span><i style="border-color:var(--up)"></i>passed</span><span><i style="border-color:var(--down)"></i>failed</span>
+    <span><i style="border-color:var(--muted)"></i>still going after 2 years</span> <span>(share of the 2,000 tries, by trading day)</span></div>
+</div>
+<p>Play with it: with no edge (expectancy ≈ 0) the pass rate is about the chance of a coin-flip race, and size barely helps. With a small
+positive edge, moderate size wins most races. That's why the plan uses the cushion: 2x while there's room, 1x once the account is down 4%.</p>
+<div class="box here"><b>In this project:</b> <code>quantlab/prop.py</code> runs this simulation with the real trade-by-trade returns of a
+backtest (Prop panel on the chart page and Portfolio page), and the cost decision table links the challenge odds to the real cost per trade.</div>`,
+quiz: [
+  { q: "Why does a bigger size not always raise the chance of passing?",
+    options: ["FTMO limits the lot size.", "It reaches +10% faster, but also hits −10% (or −5% in a day) more often; past some point the second effect wins.", "Bigger size means more costs per lot."],
+    answer: 1, why: "Size speeds up both outcomes. With a small edge the fail side grows quickly once the size is too big." },
+  { q: "FTMO's daily loss limit is measured from…",
+    options: ["the equity at 9:30 New York.", "the balance at midnight Prague time, open trades included.", "the highest balance ever reached."],
+    answer: 1, why: "It resets at midnight Prague (CE(S)T). Open trades count, which is why the Robots page shows the room left live." },
+],
+init() {
+  const upd = () => {
+    const w = v("fW") / 100, rr = v("fR"), risk = v("fP") / 100, per = v("fD"), r = rng(7), DAYS = 500, T = 2000;
+    const passAt = [], failAt = [];
+    for (let s = 0; s < T; s++) {
+      let bal = 1, done = false;
+      for (let d = 0; d < DAYS && !done; d++) {
+        const dayStart = bal;
+        for (let k = 0; k < per; k++) {
+          const m = 0.45 + r() * 0.55;                 // not every day trades every market
+          if (r() > m) continue;
+          bal += (r() < w ? rr : -1) * risk;
+          if (bal <= 0.9 || bal <= dayStart - 0.05) { failAt.push(d); done = true; break; }
+          if (bal >= 1.1) { passAt.push(d); done = true; break; }
+        }
+      }
+    }
+    const cum = (arr) => { const c = new Array(DAYS).fill(0); arr.forEach(d => c[d]++); let s = 0; return c.map(x => (s += x) / T * 100); };
+    const P = cum(passAt), F = cum(failAt), O = P.map((p, i) => 100 - p - F[i]);
+    $("fStats").innerHTML = stat("Pass phase 1", pct(passAt.length / T), passAt.length > failAt.length ? "pos" : "neg")
+      + stat("Fail", pct(failAt.length / T), "neg") + stat("Still going (2 years)", pct(1 - (passAt.length + failAt.length) / T))
+      + stat("Typical days to pass", passAt.length ? median(passAt) + 1 : "–");
+    lineChart($("fPlot"), [{ name: "passed", color: css("--up"), ys: P }, { name: "failed", color: css("--down"), ys: F },
+      { name: "still going", color: css("--muted"), ys: O }], { xLabel: "day", yFmt: (y) => y.toFixed(0) + "%", xFmt: (i) => i + 1, yMin: 0, yMax: 100 });
+  };
+  bind(["fW", "fR", "fP", "fD"], upd, { fW: "%", fR: " R", fP: "%" });
+  upd();
+}});
+
+LESSONS.push({ id: "lookahead", title: "Look-ahead: the #1 backtest bug", html: `
+<p class="kicker">Lesson 6</p><h2>Look-ahead: the #1 backtest bug</h2>
+<p class="lead">If a backtest uses any information it couldn't have had at the moment of the trade, it lies, and usually beautifully.</p>
+<p>The rule "buy today if today closes up" sounds harmless. But you only know today closed up <b>at the close</b>, when it's too late to
+have held today. A correct backtest can only act on it <b>tomorrow</b>. Below: the same random market, the honest version and the cheating one.</p>
+<div class="try"><div class="ttl">Try it: same rule, honest vs peeking</div>
+  <div class="controls"><button class="primary" id="lNew">Another random market</button></div>
+  <div class="stats" id="lStats"></div>
+  <div class="plot" id="lPlot"></div>
+  <div class="legend"><span><i style="border-color:var(--muted)"></i>the market (buy and hold)</span>
+    <span><i style="border-color:var(--accent)"></i>honest: decide at the close, hold the next day</span>
+    <span><i style="border-color:var(--down)"></i>peeking: hold the day you only learn about at its close</span></div>
+</div>
+<p>Look-ahead hides in quiet places: using the day's high to set a stop that was hit earlier that day; a candle labelled at its start but
+built from data up to its end; a filter computed on the whole history (the "average of all days" includes the future); tuning settings on
+the same years you then report.</p>
+<div class="box here"><b>In this project:</b> strategies decide at a candle's close using only data up to it. <code>check_no_lookahead</code>
+re-runs a strategy on data cut at random points and checks the past never changes. Every new research tool got a cut-off test
+(candle legs, narrative, AI dataset). <code>lessons/01_first_backtest.py</code> shows the same trick in code.</div>`,
+quiz: [
+  { q: "A strategy sets its ORB stop at 'the low of the whole day'. What's wrong?",
+    options: ["Nothing; the low is a natural stop.", "At entry time the day's low isn't known yet: the backtest uses the future.", "Stops should be in percent."],
+    answer: 1, why: "The day's low is only known at the close. The robot uses the range low, which is known at 10:30." },
+  { q: "A backtest shows a Sharpe of 6 on a simple rule. What's your first thought?",
+    options: ["Go live immediately.", "Look for a bug, especially look-ahead, before believing it.", "Increase the size."],
+    answer: 1, why: "Assume a bug before assuming genius: real simple edges are small (ORB ~0.7)." },
+],
+init() {
+  let seed = 11;
+  const draw = () => {
+    const r = rng(seed), n = 756, ret = Array.from({ length: n }, () => gauss(r) * 0.01 + 0.0002);
+    let m = 100, h = 100, c = 100; const M = [], Hn = [], C = [], hr = [], cr = [];
+    for (let i = 0; i < n; i++) {
+      const honest = i > 0 && ret[i - 1] > 0 ? ret[i] : 0, cheat = ret[i] > 0 ? ret[i] : 0;
+      m *= 1 + ret[i]; h *= 1 + honest; c *= 1 + cheat; M.push(m); Hn.push(h); C.push(c); hr.push(honest); cr.push(cheat);
+    }
+    $("lStats").innerHTML = stat("Market Sharpe", fmt(sharpe(ret), 2)) + stat("Honest Sharpe", fmt(sharpe(hr), 2))
+      + stat("Peeking Sharpe", fmt(sharpe(cr), 1), "neg") + stat("Peeking, 3 years", "×" + (c / 100).toFixed(0));
+    lineChart($("lPlot"), [{ name: "market", color: css("--muted"), ys: M.map(Math.log10) }, { name: "honest", color: css("--accent"), ys: Hn.map(Math.log10) },
+      { name: "peeking", color: css("--down"), ys: C.map(Math.log10) }], { xLabel: "day", yFmt: (y) => Math.round(10 ** y).toLocaleString(), xFmt: (i) => i });
+  };
+  $("lNew").onclick = () => { seed++; draw(); };
+  draw();
+}});
+
+LESSONS.push({ id: "gloss", title: "Glossary", html: `
+<p class="kicker">Reference</p><h2>Glossary</h2>
+<p class="lead">The words used across QuantLab, in one place.</p>
+<dl class="gloss">
+<dt>bp (basis point)</dt><dd>1/100 of a percent (0.01%). Edges and costs per trade are measured in bp.</dd>
+<dt>R</dt><dd>The risk of a trade: the distance from entry to stop. A 1R target is as far from the entry as the stop.</dd>
+<dt>Sharpe ratio</dt><dd>Yearly average return ÷ yearly volatility. ~0.5 decent, ~1 very good. After costs unless noted.</dd>
+<dt>Drawdown</dt><dd>The drop from the highest point so far. "Max drawdown" = the worst one.</dd>
+<dt>A / B periods</dt><dd>A = the long run (e.g. 2017-2024), B = 2025 to today. An idea must work in both.</dd>
+<dt>ORB</dt><dd>Opening range breakout: trade the first break of the first hour's high or low. The robots' strategy.</dd>
+<dt>Spread</dt><dd>Ask − bid. You pay half of it on the way in and half on the way out.</dd>
+<dt>Slippage</dt><dd>The gap between the price asked (e.g. a stop order's level) and the price got. Positive = worse.</dd>
+<dt>Swap</dt><dd>The overnight financing charge on CFDs. Kills multi-day strategies on FTMO; ORB is flat by the close.</dd>
+<dt>Stop order / OCO</dt><dd>An order that becomes a market order when price reaches its level. OCO: one cancels the other.</dd>
+<dt>Look-ahead bias</dt><dd>A backtest using information it couldn't have had at the time. Makes results look far too good.</dd>
+<dt>Overfitting</dt><dd>Tuning settings until they fit the past's noise. Works on the tuned data, fails on new data.</dd>
+<dt>Walk-forward</dt><dd>Tune on one window, test on the next unseen one, roll forward. The Optimize page does it.</dd>
+<dt>Expectancy</dt><dd>Average result per trade: winners × reward − losers × risk, in R or bp.</dd>
+<dt>CFD</dt><dd>Contract for difference: tracks an index or metal without owning it. FTMO's US100.cash, GER40.cash, XAUUSD.</dd>
+<dt>Magic number</dt><dd>The ID an Expert Advisor puts on its orders, so the robot (and the fill report) knows which trades are its own.</dd>
+<dt>Shadow filter</dt><dd>The AI model that logs "take" or "skip" for each ORB trade without trading, to see if it would have helped.</dd>
+<dt>Daily / max loss</dt><dd>FTMO's two hard limits: −5% in a day (from midnight Prague), −10% from the start. Breaking one fails the account.</dd>
+</dl>
+<div class="box here">The early code lessons are still in the repo: <code>.venv\\Scripts\\python lessons\\01_first_backtest.py</code> (and 02-04):
+your first backtest, real vs adjusted data, data gaps, writing a strategy class.</div>`, quiz: [], init() {} });
+
+// ---- page ------------------------------------------------------------------------------------
+const done = new Set(JSON.parse(localStorage.getItem("learn.done") || "[]"));
+const answers = JSON.parse(localStorage.getItem("learn.answers") || "{}");
+const saveDone = () => localStorage.setItem("learn.done", JSON.stringify([...done]));
+
+function toc(cur) {
+  $("toc").innerHTML = LESSONS.map((l, i) => `<li class="${done.has(l.id) ? "done" : ""}"><a href="#${l.id}"${l.id === cur ? ' aria-current="page"' : ""}>
+    <span class="ck">${done.has(l.id) ? "✓" : l.quiz.length ? i + 1 : "·"}</span><span>${l.title}</span></a></li>`).join("");
+  const graded = LESSONS.filter(l => l.quiz.length), d = graded.filter(l => done.has(l.id)).length;
+  $("progTxt").textContent = `${d} of ${graded.length} done`;
+  $("progBar").style.width = (d / graded.length * 100) + "%";
+}
+
+function show(id) {
+  const i = Math.max(0, LESSONS.findIndex(l => l.id === id)), L = LESSONS[i];
+  const quiz = L.quiz.length ? `<section class="quiz" aria-label="Check yourself"><h3>Check yourself</h3>${L.quiz.map((q, k) => `
+    <fieldset class="q" style="border:0;padding:0" data-k="${k}"><legend class="qt">${k + 1}. ${q.q}</legend>
+      ${q.options.map((o, j) => `<label><input type="radio" name="q${k}" value="${j}">${o}</label>`).join("")}
+      <p class="fb" hidden></p></fieldset>`).join("")}</section>` : "";
+  const prev = LESSONS[i - 1], next = LESSONS[i + 1];
+  $("lesson").innerHTML = L.html + quiz + `<div class="pager">${prev ? `<a href="#${prev.id}">← ${prev.title}</a>` : "<span></span>"}
+    ${next ? `<a href="#${next.id}">${next.title} →</a>` : ""}</div>`;
+  toc(L.id);
+  L.init();
+  const mine = answers[L.id] || {};
+  $("lesson").querySelectorAll("fieldset.q").forEach(fs => {
+    const k = +fs.dataset.k, q = L.quiz[k], fb = fs.querySelector(".fb");
+    const grade = (j) => {
+      const ok = j === q.answer;
+      fb.hidden = false; fb.className = "fb " + (ok ? "ok" : "no");
+      fb.innerHTML = (ok ? "<b>Right.</b> " : "<b>Not quite.</b> ") + q.why;
+    };
+    fs.querySelectorAll("input").forEach(inp => inp.onchange = () => {
+      const j = +inp.value; grade(j);
+      answers[L.id] = Object.assign(answers[L.id] || {}, { [k]: j });
+      localStorage.setItem("learn.answers", JSON.stringify(answers));
+      if (L.quiz.every((qq, kk) => (answers[L.id] || {})[kk] === qq.answer)) { done.add(L.id); saveDone(); toc(L.id); }
+    });
+    if (mine[k] != null) { fs.querySelector(`input[value="${mine[k]}"]`).checked = true; grade(mine[k]); }
+  });
+}
+
+window.addEventListener("hashchange", () => { show(location.hash.slice(1)); $("lesson").focus({ preventScroll: true }); window.scrollTo(0, 0); });
+let resizeT;
+window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { const L = LESSONS.find(l => l.id === location.hash.slice(1)) || LESSONS[0]; L.init(); }, 200); });
+show(location.hash.slice(1) || LESSONS[0].id);
+</script>

@@ -1,0 +1,467 @@
+<title>QuantLab Journal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Trade journal + day replay: one market-day candle by candle, the backtest's trade next to the robot's real one. */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --fg: #15191f; --muted: #5d6673; --line: #dfe3e8;
+  --grid: #eceff3; --up: #12855f; --down: #c8423b; --accent: #2f5fd0; --warn: #a86200; --range: #7a5af5;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1216; --panel: #151a20; --fg: #e6e9ee; --muted: #8b95a3; --line: #262d36;
+  --grid: #1c2229; --up: #2fbf8a; --down: #ef6a61; --accent: #7aa2ff; --warn: #f0a63a; --range: #a48bff; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1216; --panel: #151a20; --fg: #e6e9ee; --muted: #8b95a3; --line: #262d36;
+  --grid: #1c2229; --up: #2fbf8a; --down: #ef6a61; --accent: #7aa2ff; --warn: #f0a63a; --range: #a48bff; color-scheme: dark; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
+.wrap { box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; max-width: 1500px; margin: 0 auto;
+  padding-block: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { margin: 0; font: 600 22px/1.2 var(--sans); }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--sans); }
+h1 small, h2 small { font: 400 13px var(--sans); color: var(--muted); margin-left: 6px; }
+a { color: var(--accent); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.brand { font: 600 15px/1 var(--sans); letter-spacing: .02em; }
+.navlink { font: 500 13px/1 var(--mono); }
+.navlink[aria-current] { color: var(--fg); text-decoration: none; }
+.desc { color: var(--muted); font-size: 13px; margin: 6px 0 0; max-width: 95ch; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin-top: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field > span { font: 500 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+input, select, textarea { font: 500 14px/1.2 var(--mono); color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; }
+input { width: 10em; }
+button { font: 500 13px/1 var(--mono); color: var(--muted); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; cursor: pointer; }
+button:hover { color: var(--fg); }
+button.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visible,
+.entry:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+[hidden] { display: none !important; }
+.notice { border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 8px; background: var(--panel);
+  padding: 10px 14px; font-size: 13px; }
+.layout { display: grid; grid-template-columns: 320px 1fr; gap: 14px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+.side { display: flex; flex-direction: column; gap: 14px; }
+.main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; }
+@media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+
+/* Journal list */
+.entries { display: flex; flex-direction: column; max-height: 70vh; overflow-y: auto; margin: 0 -6px; }
+.entry { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 6px; border-top: 1px solid var(--grid);
+  cursor: pointer; border-radius: 6px; }
+.entry:first-child { border-top: 0; }
+.entry:hover, .entry[aria-current] { background: var(--grid); }
+.entry .d { font: 500 13px var(--mono); }
+.entry .s { font: 400 12px var(--mono); color: var(--muted); }
+.entry .r { font: 500 13px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+.entry .n { grid-column: 1 / -1; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos { color: var(--up); } .neg { color: var(--down); }
+.empty { color: var(--muted); font-size: 13px; padding: 12px 0; }
+
+/* Chart + replay */
+.chartbox { position: relative; height: 460px; }
+@media (max-width: 640px) { .chartbox { height: 340px; } }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 400 12px var(--mono); color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.legend i.dash { border-top-style: dashed; }
+.player { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.player button { padding: 8px 11px; min-width: 2.6em; }
+.player .clock { font: 500 15px var(--mono); margin-left: 6px; min-width: 6.5em; }
+.player input[type=range] { flex: 1 1 200px; width: auto; padding: 0; accent-color: var(--accent); }
+.player select { padding: 6px 8px; }
+.hint { font-size: 12px; color: var(--muted); }
+
+/* Timeline */
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: grid; grid-template-columns: 4.2em 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--grid); font-size: 13px; }
+.timeline li:first-child { border-top: 0; }
+.timeline .t { font: 500 12px var(--mono); color: var(--muted); padding-top: 1px; }
+.timeline li.k-range .t { color: var(--range); } .timeline li.k-backtest .t { color: var(--accent); }
+.timeline li.k-robot .t { color: var(--warn); }
+.timeline li.future { opacity: .35; }
+.timeline li.future .x { filter: blur(3px); user-select: none; }
+.timeline li.now { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+/* Comparison */
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { text-align: left; font: 500 11px/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+  padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.tbl { overflow-x: auto; }
+.badge { display: inline-flex; align-items: center; gap: 5px; font: 500 12px/1 var(--sans); padding: 4px 8px; border-radius: 999px;
+  border: 1px solid currentColor; }
+.v-same { color: var(--up); } .v-differs, .v-robot_only, .v-backtest_only { color: var(--warn); } .v-different { color: var(--down); }
+.v-none, .v-nodata { color: var(--muted); }
+.verdict { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+#cmp td .hint { display: block; font-size: 11px; }
+#cmp td { white-space: normal; }
+.verdict p { margin: 0; font-size: 13px; }
+
+/* Note */
+textarea { width: 100%; box-sizing: border-box; min-height: 110px; font: 400 14px/1.45 var(--sans); resize: vertical; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.tags label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; border: 1px solid var(--line); border-radius: 999px;
+  padding: 4px 9px; cursor: pointer; }
+.tags input { width: auto; margin: 0; }
+.saved { font: 400 12px var(--mono); color: var(--muted); margin-left: 10px; }
+footer { color: var(--muted); font-size: 12px; }
+</style>
+
+<div class="wrap">
+  <div class="card top"><span class="brand">QuantLab</span>
+    <a class="navlink" href="/">← Chart</a><a class="navlink" href="/robots">Robots</a>
+    <a class="navlink" href="/journal" aria-current="page">Journal</a><a class="navlink" href="/learn">Learn</a>
+    <a class="navlink" href="/settings">Data</a></div>
+
+  <section class="card">
+    <h1>Journal &amp; day replay <small id="status">loading…</small></h1>
+    <p class="desc">Pick a robot day on the left, or any market and day. The day plays back candle by candle: the opening range
+      forms, the backtest's trade appears where the rules say, and the robot's real fills appear where they happened. Below:
+      did the robot do what the backtest says, and what did it cost? Write down what you notice; notes stay on this computer.</p>
+    <div class="controls">
+      <label class="field"><span>Market</span>
+        <input id="ticker" list="tickerList" value="US100.cash" title="A robot market, or any ticker with 5m candles (QQQ, EWG, GLD…)">
+        <datalist id="tickerList"></datalist></label>
+      <label class="field"><span>Day (New York)</span><input id="day" type="date"></label>
+      <button type="button" class="primary" id="go">Replay</button>
+      <button type="button" id="prevDay" title="Previous weekday">◀ day</button>
+      <button type="button" id="nextDay" title="Next weekday">day ▶</button>
+    </div>
+  </section>
+
+  <div class="notice" id="notice" role="status" hidden></div>
+
+  <div class="layout">
+    <div class="side">
+      <section class="card" aria-labelledby="hList">
+        <h2 id="hList">Robot days <small id="listSub"></small></h2>
+        <div class="entries" id="entries"><div class="empty">Loading…</div></div>
+      </section>
+    </div>
+
+    <div class="main">
+      <section class="card" aria-labelledby="hDay">
+        <h2 id="hDay">–</h2>
+        <div class="chartbox" id="chart"></div>
+        <div class="legend">
+          <span><i style="border-color:var(--range)"></i>opening range</span>
+          <span><i class="dash" style="border-color:var(--down)"></i>backtest stop</span>
+          <span><i class="dash" style="border-color:var(--up)"></i>backtest target</span>
+          <span><i style="border-color:var(--accent)"></i>▲▼ backtest entry / exit</span>
+          <span><i style="border-color:var(--warn)"></i>● robot's real fills</span>
+          <span>times = New York</span>
+        </div>
+        <div class="player" role="group" aria-label="Replay controls">
+          <button type="button" id="pStart" title="Back to the first candle (Home)">⏮</button>
+          <button type="button" id="pBack" title="One candle back (←)">◀</button>
+          <button type="button" class="primary" id="pPlay" title="Play / pause (space)">▶ Play</button>
+          <button type="button" id="pFwd" title="One candle forward (→)">▶</button>
+          <button type="button" id="pEnd" title="Whole day (End)">⏭</button>
+          <select id="pSpeed" aria-label="Speed"><option value="600">slow</option><option value="250" selected>normal</option>
+            <option value="80">fast</option></select>
+          <input type="range" id="pSlider" min="0" max="0" value="0" aria-label="Replay position">
+          <span class="clock" id="pClock">–</span>
+        </div>
+        <p class="hint">Tip: press ⏮ and then ▶ to watch the day unfold without knowing the end. Try to guess what happens next
+          before you step. Keys: space, ←, →, Home, End.</p>
+      </section>
+
+      <div class="grid2">
+        <section class="card" aria-labelledby="hTime">
+          <h2 id="hTime">What happened <small>appears as the replay reaches it</small></h2>
+          <ul class="timeline" id="timeline"></ul>
+        </section>
+        <section class="card" aria-labelledby="hCmp">
+          <h2 id="hCmp">Backtest vs robot</h2>
+          <div class="verdict" id="verdict"></div>
+          <div class="tbl" id="cmp"></div>
+          <p class="desc" id="cfg"></p>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="hNote">
+        <h2 id="hNote">Your note <small id="noteFor"></small></h2>
+        <textarea id="note" placeholder="What did you see? Would you have taken this trade by hand? Anything odd (a gap, news, a slow fill)?"></textarea>
+        <div class="tags" id="tags"></div>
+        <button type="button" class="primary" id="saveNote">Save note</button><span class="saved" id="saved"></span>
+      </section>
+    </div>
+  </div>
+
+  <footer>The backtest runs the robots' rules (ORB, 60-minute range from 9:30 New York, target 1R, stop at the other side, skip
+    FOMC, flat at the close) on the same candles. MT5 candles show the bid price; the robot buys at the ask, so a small entry
+    difference on longs is normal (that is the spread). Robot trades are read from MT5 when it's open and kept in
+    data/journal/trades.csv.</footer>
+</div>
+
+<script>/*__LIBRARY__*/</script>
+<script>
+"use strict";
+const LW = window.LightweightCharts;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const px = (v) => v == null ? "–" : String(+(+v).toFixed(5));
+const num = (v, d = 1, sign = true) => v == null ? "–" : (sign && v > 0 ? "+" : "") + (+v).toFixed(d);
+const money = (v) => v == null ? "–" : (v > 0 ? "+" : "") + v.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const cls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
+const hhmm = (t) => t == null ? "" : new Date(t * 1000).toISOString().slice(11, 16);      // wall-clock seconds
+const STEP = 300;                                                                       // 5-minute candles
+const snap = (t) => t - (t % STEP);
+
+let OV = null, P = null, pos = 0, timer = null;
+
+// ---- Chart ----------------------------------------------------------------------------------
+const chart = LW.createChart($("chart"), {
+  autoSize: true,
+  layout: { background: { color: "transparent" }, textColor: css("--muted"), fontFamily: css("--mono"), fontSize: 11 },
+  grid: { vertLines: { color: css("--grid") }, horzLines: { color: css("--grid") } },
+  rightPriceScale: { borderVisible: false }, crosshair: { mode: LW.CrosshairMode.Normal },
+  timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 3 },
+});
+const candles = chart.addSeries(LW.CandlestickSeries, { borderVisible: false, priceLineVisible: false,
+  upColor: css("--up"), downColor: css("--down"), wickUpColor: css("--up"), wickDownColor: css("--down") });
+const line = (color, style = 0, width = 2) => chart.addSeries(LW.LineSeries, { color, lineWidth: width, lineStyle: style,
+  priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, lineType: LW.LineType.WithSteps });
+const rHi = line(css("--range")), rLo = line(css("--range"));
+const sStop = line(css("--down"), 2), sTgt = line(css("--up"), 2);
+const markers = LW.createSeriesMarkers(candles, []);
+
+function paint(fit) {
+  if (!P || !P.candles.length) { [candles, rHi, rLo, sStop, sTgt].forEach(s => s.setData([])); markers.setMarkers([]); return; }
+  const shown = P.candles.slice(0, pos + 1);
+  const now = shown[shown.length - 1].time + STEP;          // end of the last candle shown
+  candles.setData(shown);
+  // opening range: running high/low while it forms (dashed feeling via thinner line), fixed once complete
+  const R = P.range, hi = [], lo = [];
+  if (R) {
+    let h = -Infinity, l = Infinity;
+    for (const c of shown) {
+      if (c.time < R.start) continue;
+      if (c.time < R.end) { h = Math.max(h, c.high); l = Math.min(l, c.low); }
+      else { h = R.high; l = R.low; }
+      hi.push({ time: c.time, value: h }); lo.push({ time: c.time, value: l });
+    }
+  }
+  rHi.setData(hi); rLo.setData(lo);
+  rHi.applyOptions({ lineStyle: R && now < R.end ? 1 : 0 }); rLo.applyOptions({ lineStyle: R && now < R.end ? 1 : 0 });
+  const B = P.backtest, st = [], tg = [], mk = [];
+  if (B && B.entry_at <= now) {
+    const until = B.exit_at != null ? B.exit_at : Infinity;
+    for (const c of shown) if (c.time >= snap(B.entry_at) && c.time <= until) {
+      st.push({ time: c.time, value: B.stop });
+      if (B.target != null) tg.push({ time: c.time, value: B.target });
+    }
+    const long = B.side === "long";
+    mk.push({ time: snap(B.entry_at), position: long ? "belowBar" : "aboveBar", shape: long ? "arrowUp" : "arrowDown",
+              color: css("--accent"), text: `BT ${B.side} ${px(B.entry)}` });
+    if (B.exit_at != null && B.exit_at <= now)
+      mk.push({ time: snap(B.exit_at), position: long ? "aboveBar" : "belowBar", shape: long ? "arrowDown" : "arrowUp",
+                color: css("--accent"), text: `BT ${B.exit_by} ${px(B.exit)}` });
+  }
+  sStop.setData(st); sTgt.setData(tg);
+  for (const r of P.real) {
+    if (r.opened <= now) mk.push({ time: snap(r.opened), position: r.side === "long" ? "belowBar" : "aboveBar", shape: "circle",
+                                   color: css("--warn"), text: `robot ${r.side} ${px(r.entry_got)}` });
+    if (r.closed <= now) mk.push({ time: snap(r.closed), position: r.side === "long" ? "aboveBar" : "belowBar", shape: "circle",
+                                   color: css("--warn"), text: `robot out ${px(r.exit_got)}` });
+  }
+  markers.setMarkers(mk.filter(m => m.time >= P.candles[0].time).sort((a, b) => a.time - b.time));
+  if (fit) chart.timeScale().fitContent();
+  $("pSlider").value = pos;
+  $("pClock").textContent = hhmm(shown[shown.length - 1].time) + " NY";
+  paintTimeline(now);
+}
+
+function paintTimeline(now) {
+  const ev = (P && P.timeline) || [];
+  if (!ev.length) { $("timeline").innerHTML = `<li><span class="t"></span><span class="empty">Nothing to show for this day.</span></li>`; return; }
+  let lastShown = -1;
+  ev.forEach((e, i) => { if (e.t == null || e.t <= now) lastShown = i; });
+  $("timeline").innerHTML = ev.map((e, i) => {
+    const fut = e.t != null && e.t > now;
+    return `<li class="k-${esc(e.kind)}${fut ? " future" : ""}${i === lastShown && e.t != null ? " now" : ""}">
+      <span class="t">${e.t == null ? "today" : hhmm(e.t)}</span><span class="x">${fut ? "…" + esc(e.text.replace(/[\d.]+/g, "··")) : esc(e.text)}</span></li>`;
+  }).join("");
+}
+
+// ---- Replay controls ------------------------------------------------------------------------
+const last = () => (P && P.candles.length ? P.candles.length - 1 : 0);
+function go(i) { pos = Math.max(0, Math.min(last(), i)); paint(false); }
+function stop() { clearInterval(timer); timer = null; $("pPlay").textContent = "▶ Play"; }
+function play() {
+  if (timer) return stop();
+  if (pos >= last()) pos = 0;
+  $("pPlay").textContent = "⏸ Pause";
+  timer = setInterval(() => { if (pos >= last()) return stop(); go(pos + 1); }, +$("pSpeed").value);
+}
+$("pPlay").onclick = play;
+$("pStart").onclick = () => { stop(); go(0); };
+$("pEnd").onclick = () => { stop(); go(last()); };
+$("pBack").onclick = () => { stop(); go(pos - 1); };
+$("pFwd").onclick = () => { stop(); go(pos + 1); };
+$("pSlider").oninput = (e) => { stop(); go(+e.target.value); };
+$("pSpeed").onchange = () => { if (timer) { stop(); play(); } };
+document.addEventListener("keydown", (e) => {
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== "range") return;
+  const k = { " ": () => play(), ArrowLeft: () => $("pBack").click(), ArrowRight: () => $("pFwd").click(),
+              Home: () => $("pStart").click(), End: () => $("pEnd").click() }[e.key];
+  if (k) { e.preventDefault(); k(); }
+});
+
+// ---- Loading --------------------------------------------------------------------------------
+function notice(html) { $("notice").innerHTML = html; $("notice").hidden = !html; }
+
+async function overview() {
+  try {
+    const r = await fetch("/api/journal"); OV = await r.json();
+    if (!r.ok) throw new Error(OV.error || r.statusText);
+    OV.entries = OV.entries.map(snake);
+  } catch (e) { OV = { entries: [], markets: ["US100.cash", "GER40.cash", "XAUUSD"], tags: [] }; notice(`Couldn't load the journal: ${esc(e.message)}`); }
+  $("status").textContent = OV.connected ? "MT5 connected" : (OV.saved_trades ? "MT5 closed · saved trades" : "MT5 not connected");
+  $("tickerList").innerHTML = OV.markets.concat(["QQQ", "EWG", "GLD", "SPY"]).map(m => `<option value="${esc(m)}">`).join("");
+  $("tags").innerHTML = (OV.tags || []).map(t => `<label><input type="checkbox" value="${esc(t)}">${esc(t)}</label>`).join("");
+  renderEntries();
+  const q = new URLSearchParams(location.search), first = OV.entries[0];
+  $("ticker").value = q.get("ticker") || (first ? first.symbol : "US100.cash");
+  $("day").value = q.get("day") || (first ? first.day : lastWeekday());
+  load();
+}
+
+function renderEntries(cur) {
+  const E = OV.entries || [];
+  $("listSub").textContent = E.length ? `${E.filter(e => e.trades).length} with trades` : "";
+  if (!E.length) {
+    $("entries").innerHTML = `<div class="empty">No robot trades or notes yet. ${OV.connected ? "" : "Open MT5 (logged in) and reload, or replay any day above."}</div>`;
+    return;
+  }
+  $("entries").innerHTML = E.map((e, i) => {
+    const on = cur && cur.day === e.day && cur.symbol === e.symbol;
+    return `<div class="entry" role="button" tabindex="0" data-i="${i}"${on ? ' aria-current="true"' : ""}>
+      <span class="d">${esc(e.day)} <span class="s">${esc(e.symbol)}</span></span>
+      <span class="r ${cls(e.profit)}">${e.trades ? money(e.profit) : "note"}</span>
+      <span class="s">${e.trades ? esc(e.sides.join(", ")) + " · " + esc(e.exits.join(", ")) : ""}</span>
+      <span class="r s ${cls(e.result_bp)}">${e.result_bp == null ? "" : num(e.result_bp) + " bp"}</span>
+      ${e.note || e.tags.length ? `<span class="n">✎ ${esc(e.tags.join(", "))}${e.tags.length && e.note ? " · " : ""}${esc(e.note)}</span>` : ""}
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".entry").forEach(el => {
+    const pick = () => { const e = E[+el.dataset.i]; $("ticker").value = e.symbol; $("day").value = e.day; load(); };
+    el.onclick = pick; el.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } };
+  });
+}
+
+// the API uses "entry got"-style keys; the page uses entry_got
+const snake = (o) => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k.replace(/ /g, "_"), v]));
+
+async function load() {
+  stop();
+  const ticker = $("ticker").value.trim(), day = $("day").value;
+  if (!ticker || !day) return;
+  history.replaceState(null, "", "?" + new URLSearchParams({ ticker, day }));
+  $("hDay").textContent = `${ticker} · ${day} · loading…`;
+  try {
+    const r = await fetch("/api/journal/day?" + new URLSearchParams({ ticker, day }));
+    const p = await r.json();
+    if (!r.ok) throw new Error(p.error || r.statusText);
+    P = p; P.backtest = snake(P.backtest); P.real = (P.real || []).map(snake); P.range = snake(P.range);
+    if (P.verdict && P.verdict.diffs) P.verdict.diffs = snake(P.verdict.diffs);
+    notice("");
+  } catch (e) { notice(`Couldn't load ${esc(ticker)} on ${esc(day)}: ${esc(e.message)}`); P = null; }
+  if (OV) renderEntries(P);
+  render();
+}
+
+function render() {
+  const day = new Date(($("day").value || "2000-01-01") + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  $("hDay").innerHTML = P ? `${esc(P.symbol)} · ${esc(day)}${(P.news || []).length ? ` <small>news: ${esc(P.news.join(", "))}</small>` : ""}` : "–";
+  $("pSlider").max = last();
+  pos = last();
+  paint(true);
+  if (P && !P.candles.length) $("pClock").textContent = "no candles";
+  renderCompare();
+  const n = (P && P.note) || { text: "", tags: [] };
+  $("note").value = n.text || "";
+  document.querySelectorAll("#tags input").forEach(i => { i.checked = (n.tags || []).includes(i.value); });
+  $("noteFor").textContent = P ? `${P.symbol}, ${P.day}` : "";
+  $("saved").textContent = "";
+}
+
+function renderCompare() {
+  if (!P) { $("verdict").innerHTML = ""; $("cmp").innerHTML = ""; return; }
+  const v = P.verdict || {};
+  const label = { same: "same trade", differs: "differs", different: "opposite", robot_only: "robot only",
+                  backtest_only: "backtest only", none: "no trade", nodata: "no data" }[v.key] || v.key;
+  $("verdict").innerHTML = `<span class="badge v-${esc(v.key)}">${esc(label)}</span><p>${esc(v.text)}</p>`;
+  const B = P.backtest, R = P.real[0];
+  if (!B && !R) { $("cmp").innerHTML = ""; }
+  else {
+    const row = (name, b, r, n = true) => `<tr><td>${name}</td><td class="${n ? "n" : ""}">${b}</td><td class="${n ? "n" : ""}">${r}</td></tr>`;
+    const D = v.diffs || {};
+    $("cmp").innerHTML = `<table><thead><tr><th></th><th class="n">Backtest</th><th class="n">Robot</th></tr></thead><tbody>
+      ${row("Side", B ? B.side : "–", R ? R.side : "–")}
+      ${row("Entry time", B ? hhmm(B.entry_at) : "–", R ? hhmm(R.opened) : "–")}
+      ${row("Entry", B ? px(B.entry) : "–", R ? `${px(R.entry_got)} <span class="hint">asked ${px(R.entry_asked)}</span>` : "–")}
+      ${row("Stop / target", B ? `${px(B.stop)} / ${px(B.target)}` : "–", "")}
+      ${row("Exit", B ? `${px(B.exit)} <span class="hint">${esc(B.exit_by)} ${hhmm(B.exit_at)}</span>` : "–",
+            R ? `${px(R.exit_got)} <span class="hint">${esc(R.exit_by)} ${hhmm(R.closed)}</span>` : "–")}
+      ${row("Result (bp)", B && B.result_bp != null ? `<span class="${cls(B.result_bp)}">${num(B.result_bp)}</span>` : "–",
+            R ? `<span class="${cls(R.result_bp)}">${num(R.result_bp)}</span>` : "–")}
+      ${row("Result (R / money)", B && B.result_R != null ? `<span class="${cls(B.result_R)}">${num(B.result_R, 2)} R</span>` : "–",
+            R ? `<span class="${cls(R.profit)}">${money(R.profit)}</span>` : "–")}
+      ${D.entry_bp != null ? row("Robot's entry vs backtest", "", `<span class="${cls(-D.entry_bp)}">${num(D.entry_bp, 2)} bp</span>`) : ""}
+      ${D.exit_bp != null ? row("Robot's exit vs backtest", "", `<span class="${cls(-D.exit_bp)}">${num(D.exit_bp, 2)} bp</span>`) : ""}
+      </tbody></table>${P.real.length > 1 ? `<p class="desc">${P.real.length} robot trades this day; the table shows the first.</p>` : ""}`;
+  }
+  const s = P.settings || {};
+  $("cfg").textContent = `Backtest settings: ${s.session} session, ${s.range_minutes}-minute range, target ${s.rr}R, stop at the ${s.stop_at}` +
+    `${s.skip_fomc ? ", skip FOMC" : ""}. Positive "vs backtest" = worse for the robot.`;
+}
+
+async function saveNote() {
+  if (!P) return;
+  const tags = [...document.querySelectorAll("#tags input:checked")].map(i => i.value);
+  $("saved").textContent = "saving…";
+  try {
+    const r = await fetch("/api/journal/note", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ day: P.day, symbol: P.symbol, text: $("note").value, tags }) });
+    const out = await r.json();
+    if (!r.ok) throw new Error(out.error || r.statusText);
+    P.note = out.note;
+    $("saved").textContent = "saved " + new Date().toLocaleTimeString();
+    const k = OV.entries.find(e => e.day === P.day && e.symbol === P.symbol);
+    if (k) { k.note = out.note.text || ""; k.tags = out.note.tags || []; }
+    else if (out.note.text || (out.note.tags || []).length)
+      OV.entries.push({ day: P.day, symbol: P.symbol, trades: 0, profit: 0, "result_bp": null, sides: [], exits: [],
+                        note: out.note.text, tags: out.note.tags });
+    OV.entries.sort((a, b) => (b.day + b.symbol).localeCompare(a.day + a.symbol));
+    renderEntries(P);
+  } catch (e) { $("saved").textContent = "not saved: " + e.message; }
+}
+$("saveNote").onclick = saveNote;
+
+function lastWeekday(from) {
+  const d = from ? new Date(from + "T12:00:00Z") : new Date(Date.now() - 86400e3);
+  while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+function shiftDay(n) {
+  const d = new Date(($("day").value || lastWeekday()) + "T12:00:00Z");
+  do d.setUTCDate(d.getUTCDate() + n); while ([0, 6].includes(d.getUTCDay()));
+  $("day").value = d.toISOString().slice(0, 10); load();
+}
+$("go").onclick = load;
+$("prevDay").onclick = () => shiftDay(-1);
+$("nextDay").onclick = () => shiftDay(1);
+$("ticker").addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
+$("day").addEventListener("change", load);
+
+overview();
+</script>

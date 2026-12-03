@@ -34,6 +34,8 @@ something meaningful is learned or decided, in the same session, and commit it.
   FUTURES (`quantlab/futures/`: contracts, Topstep rules, generic futures-prop comparison; log:
   docs/FUTURES_LOG.md). Don't mix their code or notes.
 - `quantlab/robots.py` + `web/robots.html`: read-only live dashboard of the demo robots (page /robots).
+- `quantlab/journal.py` + `web/journal.html`: trade journal / day replay, backtest vs robot per day (page /journal).
+  `web/learn.html`: interactive lessons (page /learn, all in the browser).
 - `quantlab/live.py` Python live trader for MT5; `mql5/QuantLabORB.mq5` the same rules as an
   Expert Advisor (for MetaQuotes VPS), `quantlab/mql5.py` holiday calendar + install/compile.
 

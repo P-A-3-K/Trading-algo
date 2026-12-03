@@ -54,6 +54,20 @@ closed only when no state for today is saved. Install on the server when the rob
 Entry slippage so far -0.31..+0.14 bp (fine; 4 trades = no conclusion). End-of-day market closes
 have no asked price in MT5 history: their exit slippage is unmeasurable and now counts as 0 in the
 cost (stops and targets are measured).
+2) done (2026-12-03): **Journal & day replay**, page /journal (`quantlab/journal.py`). One market + one New
+York day: 5m candles replayed candle by candle (play / step / slider, keys), the 60m opening range forming,
+the BACKTEST's trade with the robots' exact settings (ORB 60m, 1R, other-side stop, skip FOMC) and the
+ROBOT's real fills (asked vs got). Verdict per day: same trade (entry and exit within 5 bp) / differs /
+opposite / robot only / backtest only, with the entry and exit difference in bp. "What happened" timeline
+(hidden until the replay reaches it), news of the day (FOMC/CPI/NFP), and a note + tags per market-day in
+data/journal/notes.json. Robot trades are cached in data/journal/trades.csv so it works with MT5 closed.
+Also works for any ticker with 5m candles (QQQ, EWG, GLD) as practice. Use: check each robot day against
+the backtest (would have caught the restart bug: "exit by robot vs backtest target").
+3) done (2026-12-03): **Learning module**, page /learn: 6 short lessons + glossary, each with a simulation
+to play with and a 2-question check (progress kept in the browser): edge vs luck (best of N coin-flip
+strategies, then its next 2 years), costs eat edges (real edge/cost per FTMO market), the ORB step by step
+(made-up days), risk per trade and losing streaks (1,000 simulated years), the FTMO challenge as odds
+(phase 1 pass/fail by day), look-ahead (honest vs peeking). Numbers quoted are the log's own.
 **Infrastructure that is ready:** MT5 data + costs, edge finders, prop simulation, live Python
 trader, MQL5 EA (compiled OK on the user's PC, verified in Strategy Tester, matches QuantLab).
 
@@ -514,6 +528,7 @@ sizing and the 15:58 flatten all verified in the journal.
 - ORB filter shadow mode: `python -m quantlab.orb_shadow train|today|report` (server; daily task)
 - Narrative test (sweep + fast flip): `.venv\Scripts\python -m quantlab.narrative [--ltf 15m --htf 4h]`
 - Leg events (50% retracement outcomes): `.venv\Scripts\python -m quantlab.leg_events [--leg 1h --context 1d]`
+- Journal / day replay: page /journal (or `.venv\Scripts\python -m quantlab.journal [US100.cash 2026-12-01]`); lessons: page /learn
 - Fill report (real slippage of the robot's trades): `.venv\Scripts\python -m quantlab.fills [--days 30]`
 - Robot dashboard (live, read-only): on the home PC, MT5 logged into the FTMO demo with the INVESTOR
   (read-only) password, `.\start.bat`, then http://127.0.0.1:8000/robots
