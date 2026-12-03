@@ -495,7 +495,7 @@ sizing and the 15:58 flatten all verified in the journal.
   Lightweight Charts 5 joins across empty points. Now the connecting piece is transparent.
 
 ## How to run things (user's PC, PowerShell, in the repo folder)
-- Update: `git pull`. App: `start.bat`.
+- Update: `git pull`. App: `.\start.bat` (PowerShell needs the `.\`; or double-click it).
 - MT5 data: `.venv\Scripts\python -m quantlab.mt5 download US100.cash` (MT5 open, logged in).
 - A/B test: `.venv\Scripts\python -m quantlab.compare MT5:US100.cash 5m "OpeningRangeBreakout rr=0" --from 2026-01-01`
 - ORB in-play test: `.venv\Scripts\python -m quantlab.orb_inplay [--cost 1]`
@@ -507,7 +507,8 @@ sizing and the 15:58 flatten all verified in the journal.
 - Narrative test (sweep + fast flip): `.venv\Scripts\python -m quantlab.narrative [--ltf 15m --htf 4h]`
 - Leg events (50% retracement outcomes): `.venv\Scripts\python -m quantlab.leg_events [--leg 1h --context 1d]`
 - Fill report (real slippage of the robot's trades): `.venv\Scripts\python -m quantlab.fills [--days 30]`
-- Robot dashboard (live, read-only): `start.bat` on the server, then http://127.0.0.1:8000/robots
+- Robot dashboard (live, read-only): on the home PC, MT5 logged into the FTMO demo with the INVESTOR
+  (read-only) password, `.\start.bat`, then http://127.0.0.1:8000/robots
   (or `.venv\Scripts\python -m quantlab.robots` as text)
 - Edge finders: `python -m quantlab.edges`, `python -m quantlab.intraday_edges [--only ORB]`,
   `python -m quantlab.ftmo_orb`.
