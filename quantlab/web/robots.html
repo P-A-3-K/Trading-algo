@@ -153,7 +153,8 @@ footer { color: var(--muted); font-size: 12px; }
     <p class="desc" id="cSure"></p>
     <div class="tbl"><table id="costTbl"></table></div>
     <p class="desc">Cost = spread (both ways) + entry slippage + exit slippage + commission, in bp of the position;
-      positive slippage = worse than the price asked. "Backtest" = the 2% slippage assumption from quantlab.ftmo_orb.</p>
+      positive slippage = worse than the price asked. Market closes (end of day) have no asked price, so their
+      exit slippage can't be measured and counts as 0; stop-loss and take-profit exits are measured. "Backtest" = the 2% slippage assumption from quantlab.ftmo_orb.</p>
   </section>
 
   <div class="grid2" id="live3" hidden>
@@ -183,6 +184,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const money = (v, sign) => v == null ? "–" : (sign && v > 0 ? "+" : "") + v.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const num = (v, d = 2, sign) => v == null ? "–" : (sign && v > 0 ? "+" : "") + v.toFixed(d);
+const px = (v) => v == null ? "–" : String(+v.toFixed(5));          // 1.6099999999 -> 1.61
 const cls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
 const when = (t, withDate = true) => new Date(t * 1000).toLocaleString(undefined, withDate
   ? {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"} : {hour: "2-digit", minute: "2-digit"});
@@ -337,7 +339,7 @@ function renderCost(s) {
     <th class="n">Commission</th><th class="n">Cost / trip</th><th class="n">Backtest</th></tr>` + rows.map((r) => `<tr>
     <td>${esc(r.symbol)}</td><td class="n">${r.trades}</td><td class="n">${num(r["half spread bp"])}</td>
     <td class="n">${num(r["entry slip bp"])}</td><td class="n">${num(r["worst entry slip bp"])}</td>
-    <td class="n">${num(r["exit slip at stop bp"])}</td><td class="n">${num(r["exit slip other bp"])}</td>
+    <td class="n">${num(r["exit slip at stop bp"])}</td><td class="n" title="End-of-day market closes have no asked price">${r["exit slip other bp"] == null ? "n/a" : num(r["exit slip other bp"])}</td>
     <td class="n">${num(r["commission bp"])}</td><td class="n"><b>${num(r["cost per trip bp"])}</b></td>
     <td class="n">${num(r["backtest assumed bp"])}</td></tr>`).join("") : "";
 }
@@ -345,8 +347,8 @@ function renderCost(s) {
 function renderPositions(s) {
   $("positions").innerHTML = s.positions.length ? `<table><tr><th>Market</th><th>Side</th><th class="n">Lots</th><th class="n">Open</th>
     <th class="n">Now</th><th class="n">Stop</th><th class="n">Target</th><th class="n">Profit</th></tr>` + s.positions.map((p) => `<tr>
-    <td>${esc(p.symbol)}</td><td>${esc(p.side)}</td><td class="n">${p.volume}</td><td class="n">${p.open}</td><td class="n">${p.now}</td>
-    <td class="n">${p.sl ?? "–"}</td><td class="n">${p.tp ?? "–"}</td><td class="n ${cls(p.profit)}">${money(p.profit, true)}</td></tr>`).join("")
+    <td>${esc(p.symbol)}</td><td>${esc(p.side)}</td><td class="n">${px(p.volume)}</td><td class="n">${px(p.open)}</td><td class="n">${px(p.now)}</td>
+    <td class="n">${px(p.sl)}</td><td class="n">${px(p.tp)}</td><td class="n ${cls(p.profit)}">${money(p.profit, true)}</td></tr>`).join("")
     + "</table>" : `<p class="empty">No open robot positions.</p>`;
 }
 

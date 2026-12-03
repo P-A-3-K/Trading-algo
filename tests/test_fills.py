@@ -59,3 +59,10 @@ def test_cost_summary_and_magic_filter():
     assert "Cost per round trip" in F.show(trips, s)
     only = F.round_trips(*history(), magics=[42])
     assert list(only["symbol"]) == ["X"]
+
+
+def test_unmeasurable_market_close_counts_as_zero():
+    trips = F.round_trips(*history())
+    trips["exit slip bp"] = float("nan")             # e.g. end-of-day closes without an asked price
+    s = F.summary(trips, {"US100.cash": 0.3})
+    assert s.loc["US100.cash", "cost per trip bp"] == pytest.approx(0.6 + trips["entry slip bp"].mean())

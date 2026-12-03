@@ -46,6 +46,14 @@ FTMO max loss (10% of start) and daily loss (5% of start below the balance at mi
 robot's guards and cushion, balance curve, real cost per round trip vs the 2 / 2.5 bp rule, open
 positions, profit per day, closed trades, shadow filter verdicts vs real trades. Starting balance =
 the first deposit unless typed in. MT5 deal times are the broker clock (NY + 7 h): converted.
+First real view (2026-12-03, home PC, investor login): 4 closed trades, ALL closed by the robot
+mid-session (Dec 1 three at 12:52 NY at once, Dec 2 GER40 at 11:51 NY), none by stop / target / the
+15:58 flatten. **EA bug found:** after a restart or an input change, NewDay() ran with g_day = 0 and
+closed today's open trades as "leftovers" BEFORE loading today's saved state. Fixed: leftovers are
+closed only when no state for today is saved. Install on the server when the robots are flat.
+Entry slippage so far -0.31..+0.14 bp (fine; 4 trades = no conclusion). End-of-day market closes
+have no asked price in MT5 history: their exit slippage is unmeasurable and now counts as 0 in the
+cost (stops and targets are measured).
 **Infrastructure that is ready:** MT5 data + costs, edge finders, prop simulation, live Python
 trader, MQL5 EA (compiled OK on the user's PC, verified in Strategy Tester, matches QuantLab).
 
