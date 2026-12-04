@@ -7,7 +7,7 @@ cd /d "%~dp0"
 set TSIP=%1
 set TSEXE=tailscale
 if exist "%ProgramFiles%\Tailscale\tailscale.exe" set TSEXE="%ProgramFiles%\Tailscale\tailscale.exe"
-if "%TSIP%"=="" for /f "tokens=1" %%i in ('%TSEXE% ip -4 2^>nul') do set TSIP=%%i
+if "%TSIP%"=="" for /f "tokens=1" %%i in ('call %TSEXE% ip -4 2^>nul') do set TSIP=%%i
 echo %TSIP% | findstr /r "^100\.[0-9]*\.[0-9]*\.[0-9]*" >nul
 if errorlevel 1 (
   echo Could not find this server's Tailscale address ^(got: "%TSIP%"^).
