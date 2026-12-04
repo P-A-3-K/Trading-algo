@@ -484,6 +484,15 @@ Results (edge bp A | B, t vs rest): all 11: 10:30-10:45 +2.47 | +2.46 (t -1.3 | 
 -1.49 | +11.50, flips). No candidate: every slice is positive before costs in both periods on all 11.
 Mild, consistent hint (all 11 only): breaks that come 30-90 min after the range (11-12) are a little
 better than immediate ones; not actionable (sizing by time = fitting, and our 3 don't show it).
+**Robot incident check (2026-12-04 evening):** the user saw only 1 of 3 trades in MT5's History tab.
+Experts log: all 3 traded and closed (XAUUSD TP 17:16, GER40 stop/target 19:05 = +144.22, US100 closed
+end of day 21:58 "at 0.00"). MT5's deal history on the terminal had not caught up (balance included
+GER40, the deal list did not) -> History tab and the app's trades list both missed the trades; the
+app therefore wrongly showed GER40 as "no breakout". Hardening anyway: (1) EA retries a position that
+should be closed (after the end-of-day close, or a leftover) every 30 s, also on FOMC days / holidays
+(before: one attempt, then only at the next New York day -> a failed Friday close would sit over the
+weekend); (2) EA logs FTMO's answer to a close instead of "at 0.00"; (3) app alert "STILL OPEN after
+the close". Reinstall the EA on the server (git pull + quantlab.mql5 install).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

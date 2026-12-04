@@ -65,6 +65,7 @@ bool   g_longDone = false, g_shortDone = false;
 int    g_fails = 0;
 bool   g_warnedCalendar = false;
 bool   g_warnedFomc = false;
+datetime g_lastFlatTry = 0;  // last attempt to close a position that should already be closed
 
 //+------------------------------------------------------------------+
 //| Time zones (MQL5 has no time-zone database: DST rules by hand)    |
@@ -245,8 +246,9 @@ void ClosePositions(string why)
       ulong t = PositionGetTicket(i);
       if(t > 0 && PositionGetString(POSITION_SYMBOL) == _Symbol && PositionGetInteger(POSITION_MAGIC) == g_magic)
         {
-         if(trade.PositionClose(t))
-            Log("closed (" + why + ") at " + DoubleToString(trade.ResultPrice(), _Digits));
+         if(trade.PositionClose(t))                  // FTMO may confirm without a price: log its answer
+            Log("closed (" + why + "): " + trade.ResultRetcodeDescription()
+                + (trade.ResultPrice() > 0 ? " at " + DoubleToString(trade.ResultPrice(), _Digits) : ""));
          else
             Log("could not close position " + IntegerToString((long)t) + ": " + trade.ResultRetcodeDescription());
         }
@@ -456,6 +458,16 @@ void Poll()
 
    int dow = DowOf(local);
    if(dow == 0 || dow == 6) { Status("weekend"); return; }
+   // A position that must not be open any more (after the end-of-day close, or left over from an
+   // earlier day, also on FOMC days / holidays) is closed again every 30 s until it really is closed
+   // (2026-12-04: a failed close was tried only once, so the trade could stay open overnight / over the weekend).
+   if(HasPosition() && (g_phase == 0 || g_phase == 3) && TimeCurrent() - g_lastFlatTry >= 30
+      && (g_phase == 0 || minute >= CloseMinute(day) - CloseMinutesBefore))
+     {
+      g_lastFlatTry = TimeCurrent();
+      Log("a position is still open after its close time: closing it again");
+      Flatten(g_phase == 0 ? "leftover (retry)" : "end of day (retry)");
+     }
    if(day / 10000 > 2030 && !g_warnedCalendar)
      {
       g_warnedCalendar = true;
@@ -496,7 +508,9 @@ void Poll()
      {
       if(minute >= flatAt)
         {
+         g_lastFlatTry = TimeCurrent();
          Flatten("end of day");
+         if(HasPosition()) Log("end of day: the position did NOT close - retrying every 30 s");
          g_phase = 3;
         }
       else if(HasPosition())

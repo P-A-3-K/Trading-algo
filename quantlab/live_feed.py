@@ -118,6 +118,10 @@ def robot_status(now: pd.Timestamp, sess, fomc_today: bool, orders: list, positi
     def st(key, text, level="info"):
         return {"key": key, "text": text, "level": level}
     if position:
+        late = sess is None or now >= sess[1] - pd.Timedelta(minutes=FLAT_BEFORE_CLOSE)
+        if late:                                     # the robot should have closed it: something failed
+            return st("alert", f"STILL OPEN after the close ({position['side']}, {position['profit']:+,.2f}): "
+                               f"check MT5", "bad")
         return st("in_trade", f"In a {position['side']} trade: {position['profit']:+,.2f}", "live")
     if trades_today:
         pl = sum(t.get("profit") or 0 for t in trades_today)

@@ -70,3 +70,12 @@ def test_ea_entry_cutoff_before_the_close():
     assert "input int        LastEntryMinutesBeforeClose = 120;" in ea
     cut = ea.index("minute >= CloseMinute(day) - LastEntryMinutesBeforeClose")
     assert ea.index("else if(HasPosition())") < cut            # only reached when no trade is open
+
+
+def test_ea_retries_a_failed_end_of_day_close():
+    """2026-12-04: a failed close was tried once; the trade could stay open overnight / over the weekend."""
+    ea = (Q.SRC / "QuantLabORB.mq5").read_text(encoding="utf-8")
+    assert "HasPosition() && (g_phase == 0 || g_phase == 3) && TimeCurrent() - g_lastFlatTry >= 30" in ea
+    retry = ea.index("closing it again")
+    assert ea.index('Status("weekend"); return;') < retry < ea.index("if(SkipFOMC && g_zone == 0)")   # also on FOMC days
+    assert "the position did NOT close - retrying every 30 s" in ea

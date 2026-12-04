@@ -32,6 +32,8 @@ def test_robot_status_through_the_day():
     assert status("11:00", orders=[{"side": "buy stop"}]) == "orders"
     assert status("11:00") == "alert"                                  # no orders, no trade: robot down?
     assert status("12:00", position={"side": "long", "profit": 12.0}) == "in_trade"
+    assert status("15:59", position={"side": "short", "profit": -144.0}) == "alert"   # not closed at 15:58
+    assert status("11:00", sess=None, position={"side": "short", "profit": -144.0}) == "alert"   # weekend
     assert status("13:00", trades_today=[{"profit": -50.0}]) == "done"
     assert status("14:30") == "done"                                   # after the 14:00 cut-off: nothing to do
     assert status("15:59") == "done"
