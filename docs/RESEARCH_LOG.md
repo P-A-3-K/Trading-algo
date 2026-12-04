@@ -497,6 +497,13 @@ the close". Reinstall the EA on the server (git pull + quantlab.mql5 install).
 each market charged its OWN live cost per round trip (dashboard, 8 trades: GER40 0.44, US100 1.11, gold
 0.81 bp); sets: current 33.5/25.6/40.8, equal risk recomputed with these costs, less US100 (15%), 50/20/30.
 Rule fixed: change weights only if clearly better in BOTH periods AND ~20+ live trades per market.
+Results (Sharpe A | B, return/yr 1x A | B, worst DD, 3x->1x funded 12 mo, net, bad 10%): current 1.50 |
+1.80, 6.0 | 7.8%, -5.4%, 72.8%, 11,076, 4,550; equal risk (these costs) 32.6/23.8/43.4 ~ same; less
+US100 38.3/15/46.6 1.58 | 1.89, 6.1 | 8.3%, -4.8%, 73.0%, 11,279, 4,689; 50/20/30 1.61 | 1.92, 7.0 |
+8.4%, -5.0%, 79.2%, 13,009, 5,911. Reading: the cost-driven tilt (less US100) helps a little (+0.08
+Sharpe); 50/20/30's extra gain comes mostly from more EWG, whose backtest edge overstates FTMO's GER40
+(1.2 vs 3.7 bp gross in 2026) -> hindsight, not cost. Decision: start with the current weights;
+after ~20 live trades per market, if US100 stays clearly the dearest, move to "less US100".
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
