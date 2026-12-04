@@ -21,7 +21,7 @@ from . import download as dl
 from . import prop, strategies
 
 LEGS = {"EWG": 0.335, "QQQ": 0.256, "GLD": 0.408}
-ORB = ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True})
+ORB = ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True, "entry_until": "14:00"})
 ROUND_TRIP_BP = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0]
 PLAN = prop.Plan("Your plan: 2x (1x after -4%), then 1x", 2.0, 1.0, cushion_size=1.0, cushion_dd=0.04)
 SIZE = 2.0

@@ -433,6 +433,11 @@ Actions: ask FTMO support in writing; test a 14:00 NY entry cut-off ("ORB robot,
 14:00" in intraday_edges). News: choose 2-Step SWING (news + overnight allowed).
 **Order choice (2026-12-04):** 2-Step, FTMO Swing (leverage 1:30), USD account currency (0.7%
 conversion only on GER40), $100,000, fee EUR 599 (was 540 in our sims; defaults updated).
+**14:00 NY entry cut-off (2026-12-04):** costs nothing. All 11: Sharpe 0.58 | 0.52 -> 0.60 | 0.60;
+our 3: 0.86 | 1.09 -> 0.84 | 1.11, returns and DD equal. ADOPTED: EA input LastEntryMinutesBeforeClose
+= 120 (pending entries cancelled 2 h before the session close, incl. early closes; an open trade
+runs on to its stop / target / end of day); cost_decision (and plan_buffer) use entry_until 14:00.
+Robot now: 60m range, stop entries, target 1R, skip FOMC, no new entries after 14:00 NY.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

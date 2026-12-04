@@ -44,6 +44,7 @@ input double     DailyLossGuardPct  = 3.5;     // Pause for the day after this l
 input double     TotalLossGuardPct  = 8.0;     // Stop for good this % below the starting balance
 input int        CloseMinutesBefore = 2;       // Flatten this many minutes before the session close
 input int        LateMinutes        = 5;       // Skip the day if started this long after the range
+input int        LastEntryMinutesBeforeClose = 120; // No new entries this close to the session close (FTMO gap rule; 0 = off)
 input bool       SkipFOMC           = true;    // Skip FOMC decision days (US session; decision at 14:00 NY)
 input bool       AllowReal          = false;   // Allow a REAL-money account
 input long       MagicNumber        = 0;       // Magic number (0 = automatic per session)
@@ -517,6 +518,12 @@ void Poll()
            {
             CancelPending();
             Log("trade filled and closed between checks");
+            g_phase = 3;
+           }
+         else if(LastEntryMinutesBeforeClose > 0 && minute >= CloseMinute(day) - LastEntryMinutesBeforeClose)
+           {                                                          // FTMO: no new trades <= 2 h before a >= 2 h close
+            CancelPending();
+            Log("entry cut-off: no new trades in the last " + IntegerToString(LastEntryMinutesBeforeClose) + " min before the close");
             g_phase = 3;
            }
          else

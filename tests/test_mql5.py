@@ -62,3 +62,11 @@ def test_ea_keeps_todays_trade_after_a_restart():
     body = src[src.index("void NewDay(int day)"):src.index("bool MeasureRange")]
     assert body.index("LoadState(day)") < body.index('Flatten("leftover")')
     assert "!today && (HasPosition()" in body
+
+
+def test_ea_entry_cutoff_before_the_close():
+    """FTMO's gap-trading rule: no new entries <= 2 h before the session close (orders cancelled, open trade kept)."""
+    ea = (Q.SRC / "QuantLabORB.mq5").read_text(encoding="utf-8")
+    assert "input int        LastEntryMinutesBeforeClose = 120;" in ea
+    cut = ea.index("minute >= CloseMinute(day) - LastEntryMinutesBeforeClose")
+    assert ea.index("else if(HasPosition())") < cut            # only reached when no trade is open
