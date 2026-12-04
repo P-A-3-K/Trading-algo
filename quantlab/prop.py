@@ -318,7 +318,7 @@ def simulate_plan(ret: np.ndarray, low: np.ndarray, rules: Rules, plan: Plan, da
 
 
 def plans(returns, rules: Rules = None, plan_list=None, months: int = 36, sims: int = 2000,
-          fee: float = 540.0, account: float = 100_000.0, split: float = 0.8, refund: bool = True,
+          fee: float = 599.0, account: float = 100_000.0, split: float = 0.8, refund: bool = True,
           block: int = 10, seed: int = 1, monthly_fee: float = 0.0, activation_fee: float = 0.0) -> dict:
     """Compare sizing plans over the whole journey (challenge -> funded), retries included.
 

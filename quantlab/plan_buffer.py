@@ -2,7 +2,7 @@
 
     python -m quantlab.plan_buffer            # the robot's portfolio (ETF stand-ins, 2016-today)
 
-Plans (FTMO 2-Step 100K, EUR 540 refunded with the first payout, 80% split, monthly payouts):
+Plans (FTMO 2-Step 100K, EUR 599 refunded with the first payout, 80% split, monthly payouts):
   * 3x -> 1x                       challenge at 3x, funded at 1x, every month's profit paid out
   * 3x -> 2x                       funded at 2x straight away
   * 3x -> 1x, 2x after +5% kept    funded at 1x and NO payouts until the account is +5%; from then on

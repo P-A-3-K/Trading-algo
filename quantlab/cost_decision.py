@@ -7,7 +7,7 @@ cost: "cost per round trip" in bp of the position (spread paid in and out + slip
 This table answers the question that number decides. The robot's portfolio (ORB 60m, skip FOMC,
 target 1R; EWG / QQQ / GLD as stand-ins for GER40 / US100 / gold, weights 33.5 / 25.6 / 40.8) is
 backtested once, then costed at several round-trip costs, each run through the prop simulation:
-the challenge at 2x, and the plan (2x, step down to 1x after -4%, then 1x funded; EUR 540 fee).
+the challenge at 2x, and the plan (2x, step down to 1x after -4%, then 1x funded; EUR 599 fee).
 Read the row nearest to the fill report's cost per round trip. The row "assumed" is the setting
 used so far on the Portfolio page (spread 0.4 bp + slippage 5% of a 5-minute candle).
 Results are saved in data/edges/cost_decision.csv. Needs Alpaca keys (5-minute ETF history).

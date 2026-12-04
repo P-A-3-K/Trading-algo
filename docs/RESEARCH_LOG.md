@@ -423,6 +423,16 @@ Rerun pending. Note: buffer plans never lose a funded account (0-1%, like 3x -> 
   website (our dashboard reads MT5, not the website: fine). Max USD 400k simulated capital in total.
 - Not in this document: the Forbidden Trading Practices page and the Trading Objectives page - read
   both before buying (EA / news / correlated-symbol rules live there).
+**FTMO Forbidden Trading Practices (read 2026-12-04):** fine for the robot: EA hyperactivity limit
+(> 2,000 server requests/day; we send a handful), no price-feed exploits, no opposite positions (OCO
+pending orders only), no profit-splitting across days, personal use. GREY AREA: "gap trading" =
+opening trades when major news is scheduled, or TWO HOURS OR LESS before a market closes for >= 2 h.
+Fridays (weekend) for all markets and GER40 daily (break ~23:00-01:15 server, to verify in MT5): ORB
+entries after 14:00 NY fall inside by the letter, though the robot is always flat before the close.
+Actions: ask FTMO support in writing; test a 14:00 NY entry cut-off ("ORB robot, no entries after
+14:00" in intraday_edges). News: choose 2-Step SWING (news + overnight allowed).
+**Order choice (2026-12-04):** 2-Step, FTMO Swing (leverage 1:30), USD account currency (0.7%
+conversion only on GER40), $100,000, fee EUR 599 (was 540 in our sims; defaults updated).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

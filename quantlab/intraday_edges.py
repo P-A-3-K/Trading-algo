@@ -5,6 +5,7 @@
     python -m quantlab.intraday_edges --only ORB      # only strategies whose name contains "ORB"
     python -m quantlab.intraday_edges --only "skip FOMC,exit"   # the robot's ORB vs the exit ideas
     python -m quantlab.intraday_edges --only "robot,entry"      # the robot (target 1R) vs the entry ideas
+    python -m quantlab.intraday_edges --only "robot"            # the robot vs the 14:00 entry cut-off (FTMO rule)
 
 Why ETFs: FTMO keeps only ~1 year of 5-minute history, Alpaca has 5-minute candles since 2016
 for ETFs that mirror FTMO's markets (SPY ~ US500, QQQ ~ US100, GLD ~ gold, EWG ~ GER40...).
@@ -44,6 +45,9 @@ STRATEGIES = {
     "ORB entry: narrow ranges": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True, "narrow_only": True}),
     "ORB entry: second chance": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True, "reverse": True}),
     "ORB entry: none after 12:00": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True, "entry_until": "12:00"}),
+    # FTMO "gap trading" rule, strict reading: no new trades within 2 hours of a >= 2-hour close (16:00 NY)
+    "ORB robot, no entries after 14:00": ("OpeningRangeBreakout", {"range_minutes": 60, "rr": 1.0, "skip_fomc": True,
+                                                                   "entry_until": "14:00"}),
     "First/last half hour": ("IntradayMomentum", {}),
     "Late-day trend": ("IntradayMomentum", {"signal_from": "open", "signal_minutes": 300,
                                             "minutes_before_close": 60}),

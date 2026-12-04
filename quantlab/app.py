@@ -340,7 +340,7 @@ def plan_options(query: dict) -> dict:
     """Fee, account size, profit split, and an optional custom plan, from the address."""
     from . import prop
     num = lambda k, d: float(query[k]) if query.get(k, "") != "" else d
-    opts = {"fee": num("plan_fee", 540.0), "account": num("plan_account", 100_000.0),
+    opts = {"fee": num("plan_fee", 599.0), "account": num("plan_account", 100_000.0),
             "split": num("plan_split", 80.0) / 100, "refund": query.get("plan_refund", "1") == "1"}
     if not (0 <= opts["fee"] <= 100_000 and 1_000 <= opts["account"] <= 10_000_000 and 0 < opts["split"] <= 1):
         raise ValueError("Check the plan settings: fee, account size (1,000+) and profit split (1-100%).")
