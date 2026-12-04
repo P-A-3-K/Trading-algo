@@ -478,6 +478,12 @@ trading days), not an edge claim.
 Entry time (added 2026-12-04, results pending): orb_calendar also splits by entry time NY 10:30-10:45,
 10:45-11:00, 11:00-12:00, 12:00-13:00, 13:00-14:00 with the same rule (worse in A and B, t <= -2 in A).
 Known so far: "none after 12:00" was worse; "none after 14:00" neutral.
+Results (edge bp A | B, t vs rest): all 11: 10:30-10:45 +2.47 | +2.46 (t -1.3 | -1.4, half the trades),
+10:45-11:00 +2.34 | +2.55, 11:00-12:00 +5.17 | +5.71 (t +2.8 | +1.2, best in both), 12:00-13:00 +2.42 |
++9.29, 13:00-14:00 +1.46 | +2.72. Our 3: no consistent pattern (10:30-10:45 +4.04 | +2.35; 13:00-14:00
+-1.49 | +11.50, flips). No candidate: every slice is positive before costs in both periods on all 11.
+Mild, consistent hint (all 11 only): breaks that come 30-90 min after the range (11-12) are a little
+better than immediate ones; not actionable (sizing by time = fitting, and our 3 don't show it).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
