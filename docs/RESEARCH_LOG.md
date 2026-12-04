@@ -458,6 +458,8 @@ out; wrong key = 1 s delay), /app/data, manifest + PNG icons (drawn in pure Pyth
 service worker; web/live.html got a phone layout (one column) and a configurable data URL. HTTPS for
 full-screen mode via `tailscale serve --bg 8765` (live_feed.bat now runs the feed on 127.0.0.1 and
 publishes it with tailscale serve; the PC app then uses https://<server>.<tailnet>.ts.net).
+Working end to end on 2026-12-04: tailscale serve enabled (one-time approval link), login page over
+HTTPS, phone app installed on the home screen, PC app on the https address.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
