@@ -467,6 +467,14 @@ Year (24 Dec-2 Jan), options expiry (3rd Fri), quarterly expiry, first / last da
 (Jul-Aug), December. Per bucket: edge per trade and difference vs all other trades with t, A and B.
 FIXED before looking: ~15 buckets -> ~1 |t|>2 by chance; SKIP CANDIDATE only if worse in A AND B with
 t <= -2 in A and a plausible reason; a candidate then gets its own skip test before any robot change.
+Results: NO candidate. All 11 (edge bp, vs rest, t; A | B): Christmas-New Year -5.33, -8.55, t -3.1 |
++5.54, +1.84, +0.2 (B = 64 trades, 2 seasons) -> fails the B condition; our 3: -5.61, t -2.0 | -2.60,
+t -0.9 (17 trades). Other |t| > 2 look like chance (sign flips between periods): Tuesday A +3.3 / B
+-1.1, Wednesday A -2.3 / B +1.0, last day of month (our 3) B +2.8. Holidays, early closes, expiries,
+weekdays, summer, December: nothing consistent. Christmas week = the one plausible effect (thin
+markets) but B is too small to confirm -> robot unchanged; watch list. Practical note: CFD spreads
+widen over the holidays, so pausing the robots 24 Dec - 2 Jan is a cheap cost/risk choice (~6
+trading days), not an edge claim.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

@@ -56,7 +56,7 @@ def calendar_facts(first="2015-06-01", last=None) -> pd.DataFrame:
     f["early close"] = (close_min.dt.hour * 60 + close_min.dt.minute).to_numpy() < 16 * 60
     md = days.month * 100 + days.day
     f["Christmas - New Year"] = (md >= 1224) | (md <= 102)
-    third_fri = (days.weekday == 4) & (days.day >= 15) & (days.day <= 21)
+    third_fri = (days.day_of_week == 4) & (days.day >= 15) & (days.day <= 21)
     f["options expiry (3rd Fri)"] = third_fri
     f["quarterly expiry"] = third_fri & days.month.isin([3, 6, 9, 12])
     ym = days.year * 100 + days.month
