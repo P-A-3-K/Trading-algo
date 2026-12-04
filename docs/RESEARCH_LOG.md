@@ -460,6 +460,13 @@ full-screen mode via `tailscale serve --bg 8765` (live_feed.bat now runs the fee
 publishes it with tailscale serve; the PC app then uses https://<server>.<tailnet>.ts.net).
 Working end to end on 2026-12-04: tailscale serve enabled (one-time approval link), login page over
 HTTPS, phone app installed on the home screen, PC app on the https address.
+**ORB calendar buckets (2026-12-04, built; results pending; `python -m quantlab.orb_calendar`):** the
+user asks whether holidays / weekdays are worse. Robot trades (60m, 1R, skip FOMC, cut-off 14:00)
+labelled with NYSE calendar facts: weekday, day before / after a holiday, early close, Christmas-New
+Year (24 Dec-2 Jan), options expiry (3rd Fri), quarterly expiry, first / last day of month, summer
+(Jul-Aug), December. Per bucket: edge per trade and difference vs all other trades with t, A and B.
+FIXED before looking: ~15 buckets -> ~1 |t|>2 by chance; SKIP CANDIDATE only if worse in A AND B with
+t <= -2 in A and a plausible reason; a candidate then gets its own skip test before any robot change.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
