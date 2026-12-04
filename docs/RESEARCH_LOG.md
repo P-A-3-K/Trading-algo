@@ -448,6 +448,10 @@ progress / trading days, FTMO limits and robot guards (room left), session times
 FOMC and holidays, 3 live 5-min charts with range, pending orders, entry / SL / TP and trade markers,
 robot status per chart (incl. an alert if no orders and no trade in the trading window), account
 curve + today's minute-by-minute equity, costs vs the decision rule, shadow verdicts, trades table.
+Live on 2026-12-04 (home PC <- server over Tailscale, feed bound to the server's MagicDNS name):
+trial 80,000 -> balance 81,040, +1.10%, 4/4 trading days, 8 trades, cost 0.75 bp. GER40 broke down
+only after 20:00 CET -> cut-off worked. Fix: charts re-fit when much more history arrives (US100 had
+fitted to the first ~17 candles while MT5 was still loading history).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

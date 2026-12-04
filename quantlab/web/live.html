@@ -135,7 +135,7 @@ function chartCard(sym) {
   const chart = LW.createChart($("ch-" + sym), chartOpts());
   const series = chart.addSeries(LW.CandlestickSeries, { upColor: css("--up"), downColor: css("--down"), borderVisible: false,
     wickUpColor: css("--up"), wickDownColor: css("--down"), priceLineVisible: false });
-  CH[sym] = { chart, series, lines: [], markers: LW.createSeriesMarkers(series, []), fitted: false };
+  CH[sym] = { chart, series, lines: [], markers: LW.createSeriesMarkers(series, []), fittedLen: 0 };
 }
 function line(c, price, color, title, style = 2, width = 1) {
   if (price == null) return;
@@ -168,7 +168,8 @@ function drawChart(ch) {
   if (p) marks.push({ time: loc(p.opened - (p.opened % 300)), position: p.side === "long" ? "belowBar" : "aboveBar",
                       color: css("--live"), shape: p.side === "long" ? "arrowUp" : "arrowDown", text: "in" });
   c.markers.setMarkers(marks.sort((a, b) => a.time - b.time));
-  if (!c.fitted && ch.candles.length) { c.chart.timeScale().fitContent(); c.fitted = true; }
+  // fit once, and again if much more history arrives later (MT5 can still be loading it at the start)
+  if (ch.candles.length && ch.candles.length > c.fittedLen * 1.5) { c.chart.timeScale().fitContent(); c.fittedLen = ch.candles.length; }
   const st = ch.status || {};
   const pill = $("st-" + ch.symbol); pill.textContent = st.text || "–"; pill.className = "pill " + (st.level || "");
   const last = ch.candles.length ? ch.candles[ch.candles.length - 1].close : null;
