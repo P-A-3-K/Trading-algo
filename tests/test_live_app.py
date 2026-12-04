@@ -98,3 +98,54 @@ def test_app_helper_serves_page_and_data(tmp_path, monkeypatch):
         assert {c["status"]["key"] for c in d["charts"]} == {"done", "in_trade", "orders"}
     finally:
         httpd.shutdown()
+
+
+def _req(url, data=None, cookie=None, token=None):
+    headers = {}
+    if cookie:
+        headers["Cookie"] = cookie
+    if token:
+        headers["X-Token"] = token
+    req = urllib.request.Request(url, data=data, headers=headers)
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None
+    opener = urllib.request.build_opener(NoRedirect)
+    try:
+        r = opener.open(req, timeout=5)
+        return r.status, r.headers, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, e.read()
+
+
+def test_phone_login_cookie_and_app_files():
+    from quantlab import live_phone as P
+    httpd = LF.serve("127.0.0.1", 0, source=lambda: {"connected": True, "x": 2}, token="secret", record=False)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+    try:
+        code, _, body = _req(base + "/app")
+        assert code == 200 and b"Log in" in body                            # not logged in: the login page
+        assert _req(base + "/app/data")[0] == 401
+        assert _req(base + "/app/login", data=b"key=nope")[0] == 401        # wrong key
+        code, headers, _ = _req(base + "/app/login", data=b"key=secret")
+        assert code == 303 and headers["Location"] == "/app"
+        cookie = headers["Set-Cookie"].split(";")[0]
+        assert "HttpOnly" in headers["Set-Cookie"] and "secret" not in cookie  # the key itself is never stored
+        code, _, body = _req(base + "/app", cookie=cookie)
+        assert code == 200 and b'window.QL_DATA_URL = "/app/data"' in body and b"manifest.json" in body
+        assert json.loads(_req(base + "/app/data", cookie=cookie)[2]) == {"connected": True, "x": 2}
+        assert _req(base + "/app/data", cookie=P.COOKIE + "=" + P.session_value("other key"))[0] == 401
+        m = json.loads(_req(base + "/app/manifest.json")[2])
+        assert m["display"] == "standalone" and m["start_url"] == "/app"
+        for size in (192, 512):
+            png = _req(base + f"/app/icon-{size}.png")[2]
+            assert png[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(png[16:20], "big") == size
+        assert _req(base + "/app/sw.js")[0] == 200
+        assert _req(base + "/vendor/lightweight-charts.standalone.production.js")[0] == 200
+        assert _req(base + "/vendor/../live_feed.py")[0] == 404
+        assert "Max-Age=0" in _req(base + "/app/logout", cookie=cookie)[1]["Set-Cookie"]
+        assert _req(base + "/api/live", token="secret")[0] == 200            # the desktop app still works
+    finally:
+        httpd.shutdown()

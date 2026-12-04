@@ -1,10 +1,11 @@
 """Live feed: a small READ-ONLY data service on the trading server, for the QuantLab Live app.
 
-    python -m quantlab.live_feed --host 100.x.y.z          # on the server (MT5 with the robots open)
-    python -m quantlab.live_feed --host 100.x.y.z --port 8765
+    python -m quantlab.live_feed                           # on the server; with  tailscale serve --bg 8765
+    python -m quantlab.live_feed --host 100.x.y.z          # or straight on the Tailscale address (plain http)
 
 The MetaTrader5 Python package only talks to an MT5 terminal on the SAME computer, so this runs
 next to the robots and answers the app (on your home PC) over the network:
+  GET /app        -> the phone app (log in once with the key, then a cookie; see live_phone.py)
   GET /api/live   -> one JSON snapshot: account, FTMO limits, balance curve + equity samples,
                      the 3 robot charts (today's 5-minute candles, opening range, pending orders,
                      open position with SL / TP, today's trades), robot status per market,
@@ -25,6 +26,8 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs
 
 import numpy as np
 import pandas as pd
@@ -258,28 +261,72 @@ class Feed:
 
 
 def make_handler(feed: Feed):
+    from . import live_phone as P
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
 
-        def send(self, code: int, obj):
-            body = json.dumps(obj, default=_json).encode("utf-8")
+        def raw(self, code: int, body: bytes, ctype: str, headers: dict = None, cache: bool = False):
             self.send_response(code)
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
+            self.send_header("Cache-Control", "max-age=86400" if cache else "no-store")
+            for k, v in (headers or {}).items():
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(body)
 
+        def send(self, code: int, obj):
+            self.raw(code, json.dumps(obj, default=_json).encode("utf-8"), "application/json")
+
+        def key_ok(self) -> bool:
+            return hmac.compare_digest(self.headers.get("X-Token", ""), feed.token)
+
+        def phone_ok(self) -> bool:
+            return P.cookie_ok(self.headers.get("Cookie", ""), feed.token)
+
+        def data(self):
+            try:
+                return self.send(200, feed.live())
+            except Exception as e:                           # never crash the service
+                return self.send(500, {"error": str(e)})
+
         def do_GET(self):
-            if not hmac.compare_digest(self.headers.get("X-Token", ""), feed.token):
-                return self.send(401, {"error": "wrong or missing key"})
-            if self.path.split("?")[0] == "/api/live":
-                try:
-                    return self.send(200, feed.live())
-                except Exception as e:                       # never crash the service
-                    return self.send(500, {"error": str(e)})
+            path = self.path.split("?")[0].rstrip("/") or "/"
+            if path == "/api/live":                          # the desktop app (key in a header)
+                return self.data() if self.key_ok() else self.send(401, {"error": "wrong or missing key"})
+            # ---- the phone app (key once, then a cookie)
+            if path in ("/", "/app"):
+                if not self.phone_ok():
+                    return self.raw(200, P.login_html(), "text/html; charset=utf-8")
+                return self.raw(200, P.page_html(), "text/html; charset=utf-8")
+            if path == "/app/data":
+                return self.data() if (self.phone_ok() or self.key_ok()) else self.send(401, {"error": "log in again"})
+            if path == "/app/logout":
+                return self.raw(303, b"", "text/plain", {"Location": "/app", "Set-Cookie": P.clear_cookie()})
+            if path == "/app/manifest.json":
+                return self.raw(200, json.dumps(P.MANIFEST).encode("utf-8"), "application/manifest+json", cache=True)
+            if path == "/app/sw.js":
+                return self.raw(200, P.SERVICE_WORKER, "text/javascript", {"Service-Worker-Allowed": "/app"})
+            if path in ("/app/icon-192.png", "/app/icon-512.png"):
+                return self.raw(200, P.icon_png(192 if "192" in path else 512), "image/png", cache=True)
+            if path.startswith("/vendor/"):
+                f = P.WEB / "vendor" / Path(path).name
+                if f.suffix == ".js" and f.exists():
+                    return self.raw(200, f.read_bytes(), "text/javascript", cache=True)
             return self.send(404, {"error": "not found"})
+
+        def do_POST(self):
+            if self.path.split("?")[0].rstrip("/") != "/app/login":
+                return self.send(404, {"error": "not found"})
+            n = min(int(self.headers.get("Content-Length") or 0), 4096)
+            key = parse_qs(self.rfile.read(n).decode("utf-8", "replace")).get("key", [""])[0].strip()
+            if not hmac.compare_digest(key, feed.token):
+                time.sleep(1.0)                              # slows down guessing
+                return self.raw(401, P.login_html("Wrong key."), "text/html; charset=utf-8")
+            secure = self.headers.get("X-Forwarded-Proto", "") == "https"
+            return self.raw(303, b"", "text/plain", {"Location": "/app", "Set-Cookie": P.set_cookie(feed.token, secure)})
     return Handler
 
 
@@ -312,9 +359,15 @@ def main(argv=None):
     start = float(args[args.index("--start") + 1]) if "--start" in args else None
     token = get_token()
     httpd = serve(host, port, source=lambda: collect(start))
-    print(f"QuantLab live feed (read-only) on http://{host}:{port}/api/live")
-    print(f"Key for the app (keep it private): {token}")
-    print(f"  On your PC:  .venv\\Scripts\\python -m quantlab.live_app setup http://{host}:{port} {token}")
+    print(f"QuantLab live feed (read-only) on http://{host}:{port}")
+    print(f"Key (keep it private, don't paste it anywhere else): {token}")
+    if host in ("127.0.0.1", "localhost"):
+        print("  Published by 'tailscale serve' as https://<this server>.<tailnet>.ts.net  (see the Tailscale menu)")
+        print("  PC:     .venv\\Scripts\\python -m quantlab.live_app setup https://<server>.<tailnet>.ts.net <key>")
+        print("  Phone:  open https://<server>.<tailnet>.ts.net/app , log in with the key, Add to Home screen")
+    else:
+        print(f"  PC:     .venv\\Scripts\\python -m quantlab.live_app setup http://{host}:{port} <key>")
+        print(f"  Phone:  open http://{host}:{port}/app")
     if host in ("0.0.0.0", "::"):
         print("  WARNING: listening on every network address. Use the server's Tailscale address instead.")
     try:

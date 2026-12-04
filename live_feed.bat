@@ -1,19 +1,16 @@
 @echo off
-rem QuantLab live feed (read-only) for the QuantLab Live app. Runs on the TRADING SERVER next to MT5.
-rem Listens only on this server's Tailscale address (private network), never on the open internet.
-rem   live_feed.bat              finds the Tailscale address itself
-rem   live_feed.bat 100.x.y.z    uses the address you give
+rem QuantLab live feed (read-only) for the QuantLab Live app (PC) and phone app. Runs on the TRADING SERVER.
+rem The feed listens only on this computer (127.0.0.1); Tailscale publishes it over HTTPS inside your
+rem private network (tailscale serve):  https://<this server>.<tailnet>.ts.net   (phone: .../app)
 cd /d "%~dp0"
-set TSIP=%1
 set TSEXE=tailscale
 if exist "%ProgramFiles%\Tailscale\tailscale.exe" set TSEXE="%ProgramFiles%\Tailscale\tailscale.exe"
-if "%TSIP%"=="" for /f "tokens=1" %%i in ('call %TSEXE% ip -4 2^>nul') do set TSIP=%%i
-echo %TSIP% | findstr /r "^100\.[0-9]*\.[0-9]*\.[0-9]*" >nul
+call %TSEXE% serve --bg 8765
 if errorlevel 1 (
-  echo Could not find this server's Tailscale address ^(got: "%TSIP%"^).
-  echo Open the Tailscale tray menu, copy "This device" ^(100.x.y.z^) and run:  live_feed.bat 100.x.y.z
+  echo.
+  echo Tailscale could not publish the feed over HTTPS. If it printed a link, open it to turn on HTTPS
+  echo certificates for your tailnet ^(once^), then run this file again.
   pause
   exit /b 1
 )
-echo Tailscale address: %TSIP%
-".venv\Scripts\python.exe" -m quantlab.live_feed --host %TSIP%
+".venv\Scripts\python.exe" -m quantlab.live_feed --host 127.0.0.1

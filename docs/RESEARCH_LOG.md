@@ -452,6 +452,12 @@ Live on 2026-12-04 (home PC <- server over Tailscale, feed bound to the server's
 trial 80,000 -> balance 81,040, +1.10%, 4/4 trading days, 8 trades, cost 0.75 bp. GER40 broke down
 only after 20:00 CET -> cut-off worked. Fix: charts re-fit when much more history arrives (US100 had
 fitted to the first ~17 candles while MT5 was still loading history).
+**Phone app (2026-12-04, built):** the same dashboard as an installable web app (PWA), served by the
+feed: /app (login once with the key -> HttpOnly cookie derived from the key, so a new key logs all phones
+out; wrong key = 1 s delay), /app/data, manifest + PNG icons (drawn in pure Python) + pass-through
+service worker; web/live.html got a phone layout (one column) and a configurable data URL. HTTPS for
+full-screen mode via `tailscale serve --bg 8765` (live_feed.bat now runs the feed on 127.0.0.1 and
+publishes it with tailscale serve; the PC app then uses https://<server>.<tailnet>.ts.net).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

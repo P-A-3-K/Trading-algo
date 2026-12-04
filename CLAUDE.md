@@ -39,6 +39,8 @@ something meaningful is learned or decided, in the same session, and commit it.
 - QuantLab Live (desktop app): `quantlab/live_feed.py` = read-only data service on the TRADING SERVER
   (MT5 + robots; key in data/live/feed_token.txt; bind to the Tailscale address), `quantlab/live_app.py`
   + `web/live.html` = the window on the home PC (pywebview; `--demo` for made-up data); live_feed.bat / live_app.bat.
+  Phone: the feed serves the same page at /app (`quantlab/live_phone.py`: login cookie, manifest, icons);
+  HTTPS via `tailscale serve --bg 8765` (live_feed.bat).
 - `quantlab/live.py` Python live trader for MT5; `mql5/QuantLabORB.mq5` the same rules as an
   Expert Advisor (for MetaQuotes VPS), `quantlab/mql5.py` holiday calendar + install/compile.
 
