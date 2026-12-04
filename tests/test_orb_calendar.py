@@ -29,3 +29,16 @@ def test_planted_bad_monday_is_a_candidate():
     assert t.loc["Monday", "candidate"] and t.loc["Monday", "A t"] < -2
     assert t.loc["ALL TRADES", "A trades"] == (T.day < "2025-01-01").sum()
     assert "CANDIDATE" in C.show(t)
+
+
+def test_entry_time_slices():
+    facts = C.calendar_facts("2016-06-01", "2026-06-30")
+    days = facts.index[facts.index >= "2017-01-01"]
+    rng = np.random.default_rng(4)
+    mins = rng.choice([635, 650, 690, 750, 810], len(days))
+    times = (pd.DatetimeIndex(days) + pd.to_timedelta(mins, unit="m")).tz_localize("America/New_York")
+    T = pd.DataFrame({"time": times, "day": days, "side": 1, "gross_bp": rng.normal(3, 30, len(days))})
+    T.loc[mins >= 780, "gross_bp"] -= 20                         # 13:00-14:00 entries planted as bad
+    t = C.table(C.label(T, facts), C.entry_buckets)
+    assert t.loc["13:00-14:00", "candidate"] and t.loc["10:30-10:45", "A trades"] > 0
+    assert t.loc["ALL TRADES", "A trades"] == sum(t.loc[n, "A trades"] for n, _, _ in C.ENTRY_SLICES)

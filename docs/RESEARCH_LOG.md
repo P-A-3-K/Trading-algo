@@ -475,6 +475,9 @@ weekdays, summer, December: nothing consistent. Christmas week = the one plausib
 markets) but B is too small to confirm -> robot unchanged; watch list. Practical note: CFD spreads
 widen over the holidays, so pausing the robots 24 Dec - 2 Jan is a cheap cost/risk choice (~6
 trading days), not an edge claim.
+Entry time (added 2026-12-04, results pending): orb_calendar also splits by entry time NY 10:30-10:45,
+10:45-11:00, 11:00-12:00, 12:00-13:00, 13:00-14:00 with the same rule (worse in A and B, t <= -2 in A).
+Known so far: "none after 12:00" was worse; "none after 14:00" neutral.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

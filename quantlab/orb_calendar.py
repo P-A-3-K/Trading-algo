@@ -12,6 +12,8 @@ calendar facts about its day (New York exchange calendar):
 For each bucket: trades, edge per trade (bp of the position, before costs; costs are the same for every
 bucket), and the DIFFERENCE to all other trades with its "t" (difference / its uncertainty), in
 A = 2017-2024 and B = 2025-today.
+Second table: the same comparison by ENTRY TIME (New York): 10:30-10:45, 10:45-11:00, 11:00-12:00,
+12:00-13:00, 13:00-14:00 (the robot takes no new trades after 14:00).
 Rules fixed before looking (docs/RESEARCH_LOG.md, 2026-12-04): with ~15 buckets, about one will show
 |t| > 2 by pure chance. A bucket is a SKIP CANDIDATE only if it is worse than the rest in BOTH periods,
 with t <= -2 in A (the long run), and there is a plausible market reason; a candidate then gets its own
@@ -73,6 +75,16 @@ def label(T: pd.DataFrame, facts: pd.DataFrame) -> pd.DataFrame:
     return T[(T["period"] != "-") & T["weekday"].notna()]
 
 
+ENTRY_SLICES = [("10:30-10:45", 630, 645), ("10:45-11:00", 645, 660), ("11:00-12:00", 660, 720),
+                ("12:00-13:00", 720, 780), ("13:00-14:00", 780, 840)]
+
+
+def entry_buckets(T: pd.DataFrame) -> dict:
+    ny = pd.DatetimeIndex(T["time"]).tz_convert(NEW_YORK)
+    m = pd.Series(ny.hour * 60 + ny.minute, index=T.index)
+    return {name: (m >= a) & (m < b) for name, a, b in ENTRY_SLICES}
+
+
 def buckets(T: pd.DataFrame) -> dict:
     out = {d: T["weekday"] == d for d in WEEKDAYS}
     for c in ("day before holiday", "day after holiday", "early close", "Christmas - New Year",
@@ -82,9 +94,9 @@ def buckets(T: pd.DataFrame) -> dict:
     return out
 
 
-def table(T: pd.DataFrame) -> pd.DataFrame:
+def table(T: pd.DataFrame, split=None) -> pd.DataFrame:
     rows = []
-    for name, m in buckets(T).items():
+    for name, m in (split or buckets)(T).items():
         row = {"bucket": name}
         for per in ("A", "B"):
             g, rest = T[m & (T.period == per)].gross_bp, T[~m & (T.period == per)].gross_bp
@@ -144,7 +156,9 @@ def main(argv=None):
     if ours and len(ours) < len(parts):
         groups.append(("OUR 3 MARKETS (EWG, QQQ, GLD)", ours))
     for title, names in groups:
-        print(f"\n{title}\n" + show(table(pd.concat([parts[t] for t in names], ignore_index=True))))
+        T = pd.concat([parts[t] for t in names], ignore_index=True)
+        print(f"\n{title}: by calendar day\n" + show(table(T)))
+        print(f"\n{title}: by entry time (New York)\n" + show(table(T, entry_buckets)))
 
 
 if __name__ == "__main__":
