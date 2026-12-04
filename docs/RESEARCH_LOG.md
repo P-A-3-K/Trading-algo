@@ -438,6 +438,16 @@ our 3: 0.86 | 1.09 -> 0.84 | 1.11, returns and DD equal. ADOPTED: EA input LastE
 = 120 (pending entries cancelled 2 h before the session close, incl. early closes; an open trade
 runs on to its stop / target / end of day); cost_decision (and plan_buffer) use entry_until 14:00.
 Robot now: 60m range, stop entries, target 1R, skip FOMC, no new entries after 14:00 NY.
+**QuantLab Live desktop app (2026-12-04, built):** the user wants a PC app (not a web page) with the
+FTMO account and the 3 robots live, reading the SERVER's MT5 (not the home PC). The MetaTrader5 package
+only talks to a local terminal, so: live_feed.py on the server (read-only HTTP service, secret key in
+header X-Token, bound to the Tailscale private address via live_feed.bat; caches 2 s; records equity
+once a minute) + live_app.py on the home PC (pywebview window; a 127.0.0.1 helper fetches the feed with
+the key so the page never sees it; --demo, --browser). Shows: balance / equity / today / total / target
+progress / trading days, FTMO limits and robot guards (room left), session times (your clock), next
+FOMC and holidays, 3 live 5-min charts with range, pending orders, entry / SL / TP and trade markers,
+robot status per chart (incl. an alert if no orders and no trade in the trading window), account
+curve + today's minute-by-minute equity, costs vs the decision rule, shadow verdicts, trades table.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

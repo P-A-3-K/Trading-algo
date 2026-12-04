@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuantLab Live</title>
+<style>
+:root {
+  --bg: #0d1117; --panel: #161b22; --panel2: #1c2230; --line: #2a3140; --text: #d6dde6; --muted: #8b95a5;
+  --up: #26a69a; --down: #ef5350; --accent: #4c9aff; --warn: #e3b341; --live: #58a6ff;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace; --sans: "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 var(--sans); }
+.wrap { padding: 12px 14px 18px; display: grid; gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.card h2 { margin: 0 0 8px; font: 600 13px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.top { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; }
+.brand { font: 700 16px var(--sans); }
+.brand small { display: block; font: 400 12px var(--sans); color: var(--muted); }
+.kpis { display: flex; gap: 22px; flex-wrap: wrap; }
+.kpi > span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.kpi b { font: 600 18px var(--mono); }
+.conn { text-align: right; color: var(--muted); font-size: 12px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); margin-right: 6px; }
+.dot.ok { background: var(--up); box-shadow: 0 0 6px var(--up); } .dot.bad { background: var(--down); }
+.pos { color: var(--up); } .neg { color: var(--down); }
+.row2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; }
+.bars { display: grid; gap: 7px; }
+.bar { display: grid; grid-template-columns: 210px 1fr 150px; gap: 10px; align-items: center; font-size: 12px; }
+.track { height: 10px; background: var(--panel2); border-radius: 5px; overflow: hidden; }
+.fill { height: 100%; border-radius: 5px; background: var(--up); }
+.fill.warn { background: var(--warn); } .fill.bad { background: var(--down); } .fill.info { background: var(--accent); }
+.num { font-family: var(--mono); text-align: right; }
+.charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.chart-head b { font-size: 14px; }
+.pill { padding: 2px 8px; border-radius: 10px; font-size: 11.5px; background: var(--panel2); color: var(--muted); white-space: nowrap; }
+.pill.live { color: var(--live); background: #12233d; } .pill.good { color: var(--up); background: #0f2a26; }
+.pill.bad { color: var(--down); background: #331618; }
+.chart { height: 300px; }
+.facts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; color: var(--muted); font-size: 12px; }
+.facts b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+.row3 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.eqgrid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+#equity, #today { height: 260px; }
+.sub { color: var(--muted); font-size: 11.5px; margin-bottom: 4px; }
+.side { display: grid; gap: 12px; align-content: start; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12.5px; }
+.kv span { color: var(--muted); } .kv b { font-family: var(--mono); font-weight: 500; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+td { padding: 4px 6px; border-bottom: 1px solid #1f2633; }
+td.num, th.num { text-align: right; font-family: var(--mono); }
+.verdict { padding: 6px 8px; border-radius: 6px; background: var(--panel2); font-size: 12.5px; }
+.verdict.buy { border-left: 3px solid var(--up); } .verdict.careful { border-left: 3px solid var(--warn); }
+.verdict.no { border-left: 3px solid var(--down); } .verdict.wait { border-left: 3px solid var(--muted); }
+.banner { display: none; padding: 10px 12px; border-radius: 8px; background: #331618; border: 1px solid #5a2326; color: #ffb4b0; }
+.banner.show { display: block; }
+.demo { color: var(--warn); font-size: 12px; margin-left: 8px; }
+.legend { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card top">
+    <div class="brand">QuantLab Live <span class="demo" id="demo"></span><small id="acct">connecting…</small></div>
+    <div class="kpis">
+      <div class="kpi"><span>Balance</span><b id="k-bal">–</b></div>
+      <div class="kpi"><span>Equity</span><b id="k-eq">–</b></div>
+      <div class="kpi"><span>Today</span><b id="k-today">–</b></div>
+      <div class="kpi"><span>Total P/L</span><b id="k-total">–</b></div>
+      <div class="kpi"><span>Target progress</span><b id="k-prog">–</b></div>
+      <div class="kpi"><span>Trading days</span><b id="k-days">–</b></div>
+      <div class="kpi"><span>Open trades</span><b id="k-open">–</b></div>
+    </div>
+    <div class="conn"><span class="dot" id="dot"></span><span id="conn">–</span><br><span id="clock"></span></div>
+  </div>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="row2">
+    <div class="card"><h2>FTMO limits and robot guards (room left, equity)</h2><div class="bars" id="bars"></div></div>
+    <div class="card"><h2>Today's session (your time)</h2><div class="kv" id="session"></div></div>
+  </div>
+
+  <div class="charts" id="charts"></div>
+
+  <div class="row3">
+    <div class="card"><h2>Equity</h2>
+      <div class="eqgrid">
+        <div><div class="sub">Account since the start: balance after each closed trade, and equity now</div><div id="equity"></div></div>
+        <div><div class="sub">Today, minute by minute (recorded on the server)</div><div id="today"></div></div>
+      </div>
+      <div class="legend">Lines (shown when the curve comes near them): target, start, FTMO max loss (left); today's start, FTMO daily-loss floor (right)</div></div>
+    <div class="side">
+      <div class="card"><h2>Costs vs the decision rule</h2><div id="verdict" class="verdict wait">–</div>
+        <table id="costs" style="margin-top:8px"></table></div>
+      <div class="card"><h2>Shadow AI filter (latest)</h2><table id="shadow"></table></div>
+    </div>
+  </div>
+
+  <div class="card"><h2>Trades (most recent first)</h2><table id="trades"></table></div>
+</div>
+
+<script src="/vendor/lightweight-charts.standalone.production.js"></script>
+<script>
+const LW = LightweightCharts;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const OFFSET = -new Date().getTimezoneOffset() * 60;          // charts show local (your) time
+const loc = t => t + OFFSET;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let CUR = "";
+const money = (v, sign) => v == null ? "–" : (sign && v > 0 ? "+" : "") + v.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
+const hm = t => t ? new Date(t * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "–";
+const dt = t => t ? new Date(t * 1000).toLocaleString([], {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"}) : "–";
+
+const chartOpts = () => ({
+  layout: { background: { type: "solid", color: css("--panel") }, textColor: css("--muted"), fontSize: 11 },
+  grid: { vertLines: { color: "#1f2633" }, horzLines: { color: "#1f2633" } },
+  rightPriceScale: { borderColor: css("--line") }, timeScale: { borderColor: css("--line"), timeVisible: true, secondsVisible: false },
+  crosshair: { mode: 0 }, autoSize: true,
+});
+
+// ---- the three robot charts
+const CH = {};
+function chartCard(sym) {
+  const box = document.createElement("div");
+  box.className = "card";
+  box.innerHTML = `<div class="chart-head"><b>${esc(sym)}</b><span class="pill" id="st-${sym}">–</span></div>
+    <div class="chart" id="ch-${sym}"></div><div class="facts" id="fx-${sym}"></div>`;
+  $("charts").appendChild(box);
+  const chart = LW.createChart($("ch-" + sym), chartOpts());
+  const series = chart.addSeries(LW.CandlestickSeries, { upColor: css("--up"), downColor: css("--down"), borderVisible: false,
+    wickUpColor: css("--up"), wickDownColor: css("--down"), priceLineVisible: false });
+  CH[sym] = { chart, series, lines: [], markers: LW.createSeriesMarkers(series, []), fitted: false };
+}
+function line(c, price, color, title, style = 2, width = 1) {
+  if (price == null) return;
+  c.lines.push(c.series.createPriceLine({ price, color, title, lineStyle: style, lineWidth: width, axisLabelVisible: true }));
+}
+function drawChart(ch) {
+  if (!CH[ch.symbol]) chartCard(ch.symbol);
+  const c = CH[ch.symbol];
+  c.series.setData(ch.candles.map(k => ({ ...k, time: loc(k.time) })));
+  c.lines.forEach(l => c.series.removePriceLine(l)); c.lines = [];
+  const r = ch.range;
+  if (r) { line(c, r.high, "#7d8590", "range high", 1); line(c, r.low, "#7d8590", "range low", 1); }
+  for (const o of ch.orders) line(c, o.price, o.side.startsWith("buy") ? css("--up") : css("--down"), o.side, 2);
+  const p = ch.position;
+  if (p) {
+    line(c, p.open, css("--live"), `${p.side} ${p.volume}`, 0, 2);
+    line(c, p.sl, css("--down"), "stop loss", 2); line(c, p.tp, css("--up"), "take profit", 2);
+  } else if (ch.orders.length) {
+    const o = ch.orders[0]; line(c, o.tp, "#2f6f68", "TP (buy)", 3);
+    const s = ch.orders[1]; if (s) line(c, s.tp, "#7a3333", "TP (sell)", 3);
+  }
+  const marks = [];
+  for (const t of ch.trades) {
+    const long = t.side === "long";
+    marks.push({ time: loc(t.opened - (t.opened % 300)), position: long ? "belowBar" : "aboveBar", color: css("--live"),
+                 shape: long ? "arrowUp" : "arrowDown", text: "in" });
+    marks.push({ time: loc(t.closed - (t.closed % 300)), position: long ? "aboveBar" : "belowBar",
+                 color: (t.profit ?? 0) >= 0 ? css("--up") : css("--down"), shape: "circle", text: money(t.profit, true) });
+  }
+  if (p) marks.push({ time: loc(p.opened - (p.opened % 300)), position: p.side === "long" ? "belowBar" : "aboveBar",
+                      color: css("--live"), shape: p.side === "long" ? "arrowUp" : "arrowDown", text: "in" });
+  c.markers.setMarkers(marks.sort((a, b) => a.time - b.time));
+  if (!c.fitted && ch.candles.length) { c.chart.timeScale().fitContent(); c.fitted = true; }
+  const st = ch.status || {};
+  const pill = $("st-" + ch.symbol); pill.textContent = st.text || "–"; pill.className = "pill " + (st.level || "");
+  const last = ch.candles.length ? ch.candles[ch.candles.length - 1].close : null;
+  const facts = [["last", last?.toLocaleString()]];
+  if (r) facts.push(["range", `${r.low.toLocaleString()} – ${r.high.toLocaleString()}`], ["height", (100 * (r.high - r.low) / r.low).toFixed(2) + "%"]);
+  if (p) facts.push(["P/L", money(p.profit, true)]);
+  for (const t of ch.trades) facts.push(["closed", `${t["exit by"] || ""} ${money(t.profit, true)}`]);
+  $("fx-" + ch.symbol).innerHTML = facts.map(([k, v]) => `<span>${k} <b>${esc(v ?? "–")}</b></span>`).join("");
+}
+
+// ---- equity
+const eqChart = LW.createChart($("equity"), chartOpts());
+const balSeries = eqChart.addSeries(LW.LineSeries, { color: css("--accent"), lineWidth: 2, lineType: 1, priceLineVisible: false });
+const nowSeries = eqChart.addSeries(LW.LineSeries, { color: "#c9d1d9", lineWidth: 1, lineStyle: 2, priceLineVisible: false });
+const tdChart = LW.createChart($("today"), chartOpts());
+const tdSeries = tdChart.addSeries(LW.AreaSeries, { lineColor: "#c9d1d9", topColor: "rgba(201,209,217,.18)",
+  bottomColor: "rgba(201,209,217,0)", lineWidth: 2, priceLineVisible: false });
+let eqLines = [], tdLines = [], eqFitted = false;
+function uniq(points) { const m = new Map(); for (const p of points) m.set(p.time, p); return [...m.values()].sort((a, b) => a.time - b.time); }
+function drawEquity(d) {
+  const bal = uniq(d.curve.map(p => ({ time: loc(p.t), value: p.balance })));
+  balSeries.setData(bal);
+  const last = bal.length ? bal[bal.length - 1] : null;      // a dotted step from the balance to today's equity
+  nowSeries.setData(last ? uniq([last, { time: loc(d.now) + 1, value: d.account.equity }]) : []);
+  const today = (d.equity_samples || []).filter(p => p.t >= d.account.day_start).map(p => ({ time: loc(p.t), value: p.equity }));
+  today.push({ time: loc(d.now), value: d.account.equity });
+  tdSeries.setData(uniq(today));
+  tdLines.forEach(l => tdSeries.removePriceLine(l)); tdLines = [];
+  const floor = d.limits.floors.find(f => f.key === "ftmo_daily");
+  tdLines.push(tdSeries.createPriceLine({ price: d.account.day_balance, color: "#7d8590", title: "day start", lineStyle: 1, lineWidth: 1 }));
+  if (floor) tdLines.push(tdSeries.createPriceLine({ price: floor.level, color: css("--warn"), title: "FTMO daily floor", lineStyle: 2, lineWidth: 1 }));
+  tdChart.timeScale().fitContent();
+  eqLines.forEach(l => balSeries.removePriceLine(l)); eqLines = [];
+  const add = (price, color, title, style) => eqLines.push(balSeries.createPriceLine({ price, color, title, lineStyle: style, lineWidth: 1 }));
+  const L = d.limits, a = d.account;
+  add(L.target, css("--up"), "target", 2); add(a.start, "#7d8590", "start", 1);
+  for (const f of L.floors) {
+    if (f.key === "ftmo_max") add(f.level, css("--down"), "FTMO max loss", 2);
+  }
+  if (!eqFitted) { eqChart.timeScale().fitContent(); eqFitted = true; }
+}
+
+// ---- panels
+function drawTop(d) {
+  const a = d.account; CUR = a.currency;
+  $("demo").textContent = d.demo ? "DEMO DATA" : "";
+  $("acct").textContent = `${a.company} · ${a.server} · ${a.currency} · ${a.demo ? "demo / challenge" : "REAL"}`;
+  $("k-bal").textContent = money(a.balance);
+  $("k-eq").textContent = money(a.equity);
+  $("k-today").innerHTML = `<span class="${cls(a.today)}">${money(a.today, true)}</span>`;
+  const tot = a.equity - a.start;
+  $("k-total").innerHTML = `<span class="${cls(tot)}">${money(tot, true)} (${(100 * tot / a.start).toFixed(2)}%)</span>`;
+  const pg = d.limits.progress_pct;
+  $("k-prog").innerHTML = `<span class="${cls(pg)}">${pg.toFixed(0)}%</span> of +${d.objectives?.target_pct ?? 10}%`;
+  const o = d.objectives || {};
+  $("k-days").innerHTML = `<span class="${(o.trading_days ?? 0) >= (o.min_days ?? 4) ? "pos" : ""}">${o.trading_days ?? "–"} / ${o.min_days ?? 4}</span>`;
+  $("k-open").textContent = d.positions.length;
+}
+function drawBars(d) {
+  const start = d.account.start;
+  $("bars").innerHTML = d.limits.floors.map(f => {
+    const pct = Math.max(0, Math.min(100, f.room_pct / (f.key === "ftmo_max" ? 10 : f.key === "robot_total" ? 8 : 5) * 100));
+    const kind = f.hit ? "bad" : f.kind === "info" ? "info" : pct < 30 ? "warn" : "";
+    return `<div class="bar"><span>${esc(f.label)}</span><div class="track"><div class="fill ${kind}" style="width:${pct}%"></div></div>
+      <span class="num ${f.room < 0 ? "neg" : ""}">${money(f.room, true)} (${f.room_pct.toFixed(2)}%)</span></div>`;
+  }).join("");
+}
+function drawSession(d) {
+  const c = d.calendar || {};
+  const rows = [
+    ["Session day", (c.session_day || "–") + (c.early_close ? " (early close)" : "")],
+    ["Open / range starts", hm(c.open)], ["Range ends, orders go out", hm(c.range_end)],
+    ["No new entries after", hm(c.cutoff)], ["Robots flat by", hm(c.flatten)],
+    ["FOMC", c.fomc_session ? "TODAY: robots skip" : (c.next_fomc || "–")],
+    ["Next closed days", (c.closed_days || []).join(", ") || "–"],
+    ["Last update", d.now ? new Date(d.now * 1000).toLocaleTimeString() : "–"],
+  ];
+  $("session").innerHTML = rows.map(([k, v]) => `<span>${k}</span><b>${esc(v)}</b>`).join("");
+}
+function drawCosts(d) {
+  const v = d.verdict || {};
+  $("verdict").className = "verdict " + (v.key || "wait");
+  $("verdict").innerHTML = `${v.cost == null ? "–" : "<b>" + v.cost.toFixed(2) + " bp</b> per round trip · "}${esc(v.text || "")}<br><span style="color:var(--muted)">${esc(v.sure || "")}</span>`;
+  const rows = d.costs || [];
+  $("costs").innerHTML = rows.length ? `<tr><th>Market</th><th class="num">Trades</th><th class="num">Cost bp</th></tr>` +
+    rows.map(r => `<tr><td>${esc(r.symbol)}</td><td class="num">${r.trades ?? "–"}</td><td class="num">${r["cost per trip bp"] == null ? "–" : r["cost per trip bp"].toFixed(2)}</td></tr>`).join("") : "";
+  const s = d.shadow || {};
+  $("shadow").innerHTML = (s.latest || []).length ? `<tr><th>${esc(s.date)}</th><th>Side</th><th class="num">p</th><th>Verdict</th></tr>` +
+    s.latest.map(r => `<tr><td>${esc(r.market)}</td><td>${esc(r.side)}</td><td class="num">${r.probability ?? "–"}</td><td>${esc(r.verdict)}</td></tr>`).join("")
+    : `<tr><td style="color:var(--muted)">No verdicts yet.</td></tr>`;
+}
+function drawTrades(d) {
+  const t = (d.trades || []).slice(0, 25);
+  $("trades").innerHTML = `<tr><th>Opened</th><th>Market</th><th>Side</th><th>Exit</th><th class="num">Result bp</th><th class="num">Entry slip</th><th class="num">Exit slip</th><th class="num">P/L ${esc(CUR)}</th></tr>` +
+    (t.length ? t.map(r => `<tr><td>${dt(r.opened)}</td><td>${esc(r.symbol)}</td><td>${esc(r.side)}</td><td>${esc(r["exit by"])}</td>
+      <td class="num ${cls(r["result bp"])}">${r["result bp"] == null ? "–" : r["result bp"].toFixed(1)}</td>
+      <td class="num">${r["entry slip bp"] ?? "–"}</td><td class="num">${r["exit slip bp"] ?? "–"}</td>
+      <td class="num ${cls(r.profit)}">${money(r.profit, true)}</td></tr>`).join("")
+      : `<tr><td colspan="8" style="color:var(--muted)">No closed robot trades yet.</td></tr>`);
+}
+
+// ---- refresh loop
+let lastOk = 0;
+async function refresh() {
+  let d;
+  try { d = await (await fetch("/api/live", { cache: "no-store" })).json(); }
+  catch (e) { d = { connected: false, reason: "The app's helper stopped: restart the app." }; }
+  if (!d.connected) {
+    $("dot").className = "dot bad"; $("conn").textContent = "not connected";
+    $("banner").className = "banner show"; $("banner").textContent = d.reason || "Not connected.";
+    return;
+  }
+  $("banner").className = "banner";
+  lastOk = Date.now(); $("dot").className = "dot ok"; $("conn").textContent = d.demo ? "demo" : "live";
+  drawTop(d); drawBars(d); drawSession(d);
+  for (const ch of d.charts || []) drawChart(ch);
+  drawEquity(d); drawCosts(d); drawTrades(d);
+}
+setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString() + (lastOk ? ` · updated ${Math.round((Date.now() - lastOk) / 1000)} s ago` : ""); }, 1000);
+refresh(); setInterval(refresh, 5000);
+</script>
+</body>
+</html>

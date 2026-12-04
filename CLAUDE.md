@@ -36,6 +36,9 @@ something meaningful is learned or decided, in the same session, and commit it.
 - `quantlab/robots.py` + `web/robots.html`: read-only live dashboard of the demo robots (page /robots).
 - `quantlab/journal.py` + `web/journal.html`: trade journal / day replay, backtest vs robot per day (page /journal).
   `web/learn.html`: interactive lessons (page /learn, all in the browser).
+- QuantLab Live (desktop app): `quantlab/live_feed.py` = read-only data service on the TRADING SERVER
+  (MT5 + robots; key in data/live/feed_token.txt; bind to the Tailscale address), `quantlab/live_app.py`
+  + `web/live.html` = the window on the home PC (pywebview; `--demo` for made-up data); live_feed.bat / live_app.bat.
 - `quantlab/live.py` Python live trader for MT5; `mql5/QuantLabORB.mq5` the same rules as an
   Expert Advisor (for MetaQuotes VPS), `quantlab/mql5.py` holiday calendar + install/compile.
 
