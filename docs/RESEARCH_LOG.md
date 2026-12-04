@@ -493,6 +493,10 @@ should be closed (after the end-of-day close, or a leftover) every 30 s, also on
 (before: one attempt, then only at the next New York day -> a failed Friday close would sit over the
 weekend); (2) EA logs FTMO's answer to a close instead of "at 0.00"; (3) app alert "STILL OPEN after
 the close". Reinstall the EA on the server (git pull + quantlab.mql5 install).
+**Weights check (2026-12-04, built; results pending; `python -m quantlab.weights_check [--cost GER40=..]`):**
+each market charged its OWN live cost per round trip (dashboard, 8 trades: GER40 0.44, US100 1.11, gold
+0.81 bp); sets: current 33.5/25.6/40.8, equal risk recomputed with these costs, less US100 (15%), 50/20/30.
+Rule fixed: change weights only if clearly better in BOTH periods AND ~20+ live trades per market.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
