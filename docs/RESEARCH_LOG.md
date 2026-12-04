@@ -405,6 +405,24 @@ Buffer results (fixed): 1 bp: +5% kept net 8,918 (bad 10% -540, lost 0%), +10% k
 +5% 5,852, +10% 2,609 - below 3x -> 1x, partly because the kept buffer counted as 0 at the 3-year
 horizon. Added "unpaid at end" / "net + unpaid" (profit still in the funded account, after split).
 Rerun pending. Note: buffer plans never lose a funded account (0-1%, like 3x -> 1x).
+**FTMO Challenge Terms and Conditions (version 1 Nov 2026, read 2026-12-04) - what matters for us:**
+- 5.3.4 currency conversion adjustment: 0.7% of REALISED P&L (cuts profits, enlarges losses) when a
+  position's P&L is in another currency than the account. EUR account: US100 + gold (66% of weight)
+  pay it; USD account: only GER40 (33.5%). ORB trade |P&L| ~30-40 bp of the position -> ~0.2-0.3 bp
+  per affected trade, ~0.15 bp average (EUR account) vs ~0.07 (USD). Not in our cost tests so far;
+  check whether the fill report / trial deals show it. Prefer a USD account currency.
+- 7.5 Risk Management Rules: avoid "substantially larger position sizes" or position counts than your
+  other trades (on any account) and cumulative exposure in correlated symbols ("Risk per Trade Idea").
+  Our sizing is systematic (fixed weights, rule-based cushion); keep size changes rule-based and
+  gradual (3x challenge -> 1x funded is a reduction).
+- 5.8.4 / 12.1: a phase starts with the first trade; must start within 30 days; withdrawal + refund
+  within 14 days only if no trade was opened. 5.8.6: phase judged only when flat (robot is flat daily).
+- 13.2.3 inactivity: no trade for 30 days, or a loss of 8-10% held > 30 days -> termination. (The EA's
+  8% total-loss guard stops trading at -8%; at that point the challenge is effectively lost anyway.)
+- 7.2 personal use only (no third party trading the account); 9.4.6 no automated scraping of the
+  website (our dashboard reads MT5, not the website: fine). Max USD 400k simulated capital in total.
+- Not in this document: the Forbidden Trading Practices page and the Trading Objectives page - read
+  both before buying (EA / news / correlated-symbol rules live there).
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
