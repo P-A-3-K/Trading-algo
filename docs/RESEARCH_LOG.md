@@ -509,6 +509,11 @@ per round trip, e.g. the robot dashboard's live cost: GER40 0.49, US100 1.30, go
 trades); empty = the page's Costs setting. Charged half per fill, no extra slippage / impact /
 commission; overnight swaps still from the page's setting (portfolio.leg_costs). Prop check and plans
 use the same legs.
+First run (user, 2026-12-05; EWG/QQQ/GLD 33.5/25.6/40.8, costs 0.49/1.30/0.81 bp, 14:00 cut-off, all
+history 2016-2026): Sharpe 1.50, 6.1%/yr at 1x, DD -5.4% (legs: EWG 1.54, QQQ 0.62, GLD 0.80). Prop:
+1x pass 70%, 2x 92% / fail 3%, 3x 88% / fail 12%. Plans: 3x -> 1x funded 12 / 24 mo 72% / 96%, median
+8.3 mo, net EUR 10,762, bad 10% +4,218, funded lost 0%; 3x -> 2x 72% / 96%, 21,476, bad 10% +8,373,
+lost 11%; 2x -> 1x 43% / 86%, 8,831. Matches weights_check. Still: 10 live trades; EWG overstates GER40.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
