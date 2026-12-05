@@ -514,6 +514,10 @@ history 2016-2026): Sharpe 1.50, 6.1%/yr at 1x, DD -5.4% (legs: EWG 1.54, QQQ 0.
 1x pass 70%, 2x 92% / fail 3%, 3x 88% / fail 12%. Plans: 3x -> 1x funded 12 / 24 mo 72% / 96%, median
 8.3 mo, net EUR 10,762, bad 10% +4,218, funded lost 0%; 3x -> 2x 72% / 96%, 21,476, bad 10% +8,373,
 lost 11%; 2x -> 1x 43% / 86%, 8,831. Matches weights_check. Still: 10 live trades; EWG overstates GER40.
+Same with 38/15/47 ("less US100"): Sharpe 1.59, 6.3%/yr, DD -4.9%; 2x pass 93% / fail 2%, 3x 89% / 10%;
+3x -> 1x 72% / 97%, net 11,044, bad 10% +4,500, lost 0%; 3x -> 2x net 22,048, lost 9%. Small, consistent
+gain everywhere (also both periods in weights_check: 1.50|1.80 -> 1.58|1.89). Switch stays conditional
+on ~20 live trades per market confirming US100 as the dearest.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a
