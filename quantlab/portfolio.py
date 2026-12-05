@@ -37,12 +37,27 @@ class Leg:
     strategy: str                   # strategy id, e.g. "SmaCrossover"
     settings: dict = field(default_factory=dict)
     weight: float = 1.0             # fraction of the account, e.g. 0.5 = 50%
+    cost_bp: float = None           # this leg's own cost per round trip in bp (None = the page's costs)
 
     def label(self) -> str:
         s = strategies.get(self.strategy)
         shown = {k: v for k, v in self.settings.items() if not (k == "flat_at_close" and not v)}
         args = ", ".join(f"{k}={v}" for k, v in shown.items())
-        return f"{self.ticker} {self.timeframe} · {s.name}" + (f" ({args})" if args else "")
+        cost = f" · cost {self.cost_bp:g} bp" if self.cost_bp is not None else ""
+        return f"{self.ticker} {self.timeframe} · {s.name}" + (f" ({args})" if args else "") + cost
+
+
+def leg_costs(leg: Leg, costs=None):
+    """The page's cost model, or - when the leg has its own cost per round trip - exactly that cost:
+    half on each fill, no extra slippage / impact / commission; overnight swaps stay as on the page."""
+    from dataclasses import replace
+    from .costs import CostModel
+    base = costs or CostModel()
+    if leg.cost_bp is None:
+        return base
+    half = float(leg.cost_bp) / 2
+    return replace(base, spread_bps=half, extended_spread_bps=half, slippage_range=0.0, impact=0.0,
+                   commission_bps=0.0, bar_spread=False)
 
 
 def leg_results(leg: Leg, history: str = None, costs=None):
@@ -52,7 +67,7 @@ def leg_results(leg: Leg, history: str = None, costs=None):
     cls = strategies.get(leg.strategy)
     strat = cls(**leg.settings)
     bars = dl.load_bars(leg.ticker, leg.timeframe, history if leg.timeframe != "1d" else None)
-    prepared = (costs or CostModel()).prepare(bars)
+    prepared = leg_costs(leg, costs).prepare(bars)
     r = simulate(bars, strat.run(bars), costs=prepared).returns
     bh = run_backtest(bars["close"], pd.Series(1.0, index=bars.index), costs=prepared).returns
     return prop.daily_results(r), prop.daily_results(bh).ret

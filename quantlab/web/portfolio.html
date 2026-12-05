@@ -46,12 +46,12 @@ button.run:disabled { opacity: .7; cursor: progress; }
 
 /* Legs editor */
 .legs { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-.leg { display: grid; grid-template-columns: 1.6em minmax(7em, 9em) minmax(7em, 9em) minmax(11em, 15em) 1fr 6.5em auto; gap: 8px 10px;
+.leg { display: grid; grid-template-columns: 1.6em minmax(7em, 9em) minmax(7em, 9em) minmax(11em, 15em) 1fr 6.5em 7em auto; gap: 8px 10px;
   align-items: end; padding: 10px; border: 1px solid var(--line); border-radius: 8px; border-left: 4px solid var(--legc, var(--line)); }
 .leg .num { font: 600 13px var(--mono); color: var(--muted); align-self: center; }
 .leg input.tk { text-transform: uppercase; width: 100%; box-sizing: border-box; }
 .leg select { width: 100%; }
-.leg .weight { width: 100%; box-sizing: border-box; }
+.leg .weight, .leg .cost { width: 100%; box-sizing: border-box; }
 .leg .settings { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: end; }
 .leg .settings input { width: 5.5em; }
 .leg .settings select { width: auto; }
@@ -410,6 +410,7 @@ function drawLegs() {
       `<label class="field strat"><span>Strategy</span><select class="st" data-i="${i}">${strategyOptions(A.strategies.filter(x => x.id !== "none"))}</select></label>` +
       `<div class="settings">${settingInputs(i, s, L.settings || {})}</div>` +
       `<label class="field"><span>Weight %</span><input class="weight" type="number" data-i="${i}" value="${esc(L.weight)}" min="0" max="1000" step="any"></label>` +
+      `<label class="field" title="This leg's own cost per round trip in bp (e.g. the robot dashboard's live cost). Empty = the Costs setting below. Overnight swaps still come from the Costs setting."><span>Cost bp/trip</span><input class="cost" type="number" data-i="${i}" value="${L.cost ?? ""}" placeholder="page costs" min="0" max="100" step="any"></label>` +
       `<button type="button" class="rm" data-i="${i}" aria-label="Remove leg ${i + 1}">✕</button></div>`;
   }).join("");
   box.querySelectorAll("select.st").forEach(sel => { sel.value = LEGS[+sel.dataset.i].strategy; });
@@ -427,6 +428,7 @@ legsBox.addEventListener("input", e => {
   const t = e.target, i = +t.dataset.i; if (Number.isNaN(i)) return;
   if (t.classList.contains("tk")) LEGS[i].ticker = t.value.trim().toUpperCase();
   else if (t.classList.contains("weight")) LEGS[i].weight = t.value === "" ? 0 : +t.value;
+  else if (t.classList.contains("cost")) LEGS[i].cost = t.value === "" ? null : +t.value;
   else if (t.dataset.k) LEGS[i].settings = { ...LEGS[i].settings, [t.dataset.k]: t.type === "number" ? (t.value === "" ? "" : +t.value) : t.value };
   changed();
 });

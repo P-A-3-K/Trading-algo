@@ -504,6 +504,11 @@ US100 38.3/15/46.6 1.58 | 1.89, 6.1 | 8.3%, -4.8%, 73.0%, 11,279, 4,689; 50/20/3
 Sharpe); 50/20/30's extra gain comes mostly from more EWG, whose backtest edge overstates FTMO's GER40
 (1.2 vs 3.7 bp gross in 2026) -> hindsight, not cost. Decision: start with the current weights;
 after ~20 live trades per market, if US100 stays clearly the dearest, move to "less US100".
+**Portfolio page: cost per leg (2026-12-05):** each leg has an optional "Cost bp/trip" (its own cost
+per round trip, e.g. the robot dashboard's live cost: GER40 0.49, US100 1.30, gold 0.81 bp after 10
+trades); empty = the page's Costs setting. Charged half per fill, no extra slippage / impact /
+commission; overnight swaps still from the page's setting (portfolio.leg_costs). Prop check and plans
+use the same legs.
 **Event-day test (2026-12-01):** events/ folder (tracked): fomc.csv = 91 official FOMC decision dates
 2016-2026 from federalreserve.gov (statement links; 8/yr + 3 unscheduled; spot-checked). BLS
 (CPI, jobs report) refuses scripts -> not circumvented; the user saves the two BLS archive pages in a

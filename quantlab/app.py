@@ -300,9 +300,13 @@ def legs_of(query: dict) -> list:
             settings = {k: v for k, v in (x.get("settings") or {}).items() if k in cls.all_params() and v != ""}
             cls(**settings)                                   # check the settings now
             weight = float(x.get("weight", 0)) / 100
+            cost = x.get("cost")
+            cost = None if cost in (None, "") else float(cost)
+            if cost is not None and not 0 <= cost <= 100:
+                raise ValueError("cost per round trip must be between 0 and 100 bp")
         except (ValueError, TypeError, AttributeError) as e:
             raise ValueError(f"Leg {i + 1}: {e}")
-        legs.append(Leg(ticker, tf, cls.__name__, settings, weight))
+        legs.append(Leg(ticker, tf, cls.__name__, settings, weight, cost))
     return legs
 
 
